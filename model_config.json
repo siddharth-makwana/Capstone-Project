@@ -1,0 +1,12 @@
+{
+  "model_version": "v2_realistic",
+  "model_type": "RandomForestClassifier",
+  "operating_threshold": 0.7,
+  "test_precision_at_threshold": 0.2134,
+  "test_recall_at_threshold": 0.7424,
+  "excluded_leaky_features": [
+    "oldbalanceOrg",
+    "newbalanceOrig",
+    "errorBalanceOrig"
+  ]
+}

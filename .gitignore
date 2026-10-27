@@ -1,0 +1,28 @@
+# Secrets
+.env
+**/.env
+
+# Environments / build
+venv/
+**/venv/
+node_modules/
+**/node_modules/
+dist/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+
+# Large datasets and models (over GitHub's 100 MB limit or raw data)
+PS_20174392719_1491204439457_log.csv
+archive.zip
+train_transaction.csv.zip
+train_identity.csv.zip
+paysim_cleaned.parquet
+ieee_cleaned.parquet
+baseline_model_v3_improved.pkl
+baseline_model_v2_realistic.pkl
+baseline_model_v1.pkl
+.env.*
+**/.env.*
+!**/.env.example

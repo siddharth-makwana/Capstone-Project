@@ -1,0 +1,76 @@
+{
+  "model_version": "v5_honest",
+  "model_file": "model_v5_honest.pkl",
+  "model_type": "RandomForestClassifier",
+  "sklearn_version": "1.6.1",
+  "features": [
+    "amount",
+    "type_CASH_IN",
+    "type_CASH_OUT",
+    "type_DEBIT",
+    "type_PAYMENT",
+    "type_TRANSFER",
+    "orig_txn_count",
+    "amount_deviation_ratio",
+    "dest_fanin_count",
+    "dest_is_new",
+    "hour_of_day"
+  ],
+  "excluded_leaky_features": [
+    "oldbalanceOrg",
+    "newbalanceOrig",
+    "errorBalanceOrig",
+    "oldbalanceDest",
+    "newbalanceDest",
+    "errorBalanceDest"
+  ],
+  "operating_threshold": 0.7,
+  "hyperparameters": {
+    "n_estimators": 300,
+    "min_samples_leaf": 20,
+    "max_features": "sqrt",
+    "class_weight": "balanced"
+  },
+  "training": {
+    "split": "chronological 80/20",
+    "train_rows_used": 503959,
+    "train_fraud_rows": 3959,
+    "legit_downsampled_to": 500000
+  },
+  "test_rows": 1272524,
+  "test_fraud_rows": 4254,
+  "test_metrics": {
+    "auc_pr": 0.4618,
+    "auc_pr_by_type": {
+      "TRANSFER": 0.5755,
+      "CASH_OUT": 0.5211
+    },
+    "threshold_0.5": {
+      "precision": 0.1197,
+      "recall": 0.8385,
+      "f1": 0.2095,
+      "recall_by_type": {
+        "TRANSFER": 1.0,
+        "CASH_OUT": 0.677
+      }
+    },
+    "threshold_0.7": {
+      "precision": 0.1718,
+      "recall": 0.8145,
+      "f1": 0.2838,
+      "recall_by_type": {
+        "TRANSFER": 1.0,
+        "CASH_OUT": 0.6291
+      }
+    },
+    "threshold_0.9": {
+      "precision": 0.2026,
+      "recall": 0.7682,
+      "f1": 0.3206,
+      "recall_by_type": {
+        "TRANSFER": 0.9756,
+        "CASH_OUT": 0.5609
+      }
+    }
+  }
+}

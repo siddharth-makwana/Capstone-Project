@@ -1,0 +1,206 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{DriftSentry: A Closed-Loop, Concept-Drift-Aware Fraud Detection System with Automatic Recall-Triggered Retraining}
+
+\author{
+\IEEEauthorblockN{1\textsuperscript{st} Team Member One}
+\IEEEauthorblockA{\textit{Dept. of Computer Science} \\
+\textit{SVKM's NMIMS, [Campus] Campus}\\
+City, Country \\
+email@nmims.edu.in}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} Team Member Two}
+\IEEEauthorblockA{\textit{Dept. of Computer Science} \\
+\textit{SVKM's NMIMS, [Campus] Campus}\\
+City, Country \\
+email@nmims.edu.in}
+\and
+\IEEEauthorblockN{3\textsuperscript{rd} Team Member Three}
+\IEEEauthorblockA{\textit{Dept. of Computer Science} \\
+\textit{SVKM's NMIMS, [Campus] Campus}\\
+City, Country \\
+email@nmims.edu.in}
+}
+
+\maketitle
+
+\begin{abstract}
+Deployed transaction-fraud classifiers are almost universally trained once on a fixed historical window and then scored against traffic indefinitely, even though fraud strategies evolve continuously (concept drift). Fixed-schedule retraining leaves such systems exposed for the entire interval between drift onset and the next scheduled update. We present DriftSentry, a closed-loop fraud detection system that (i) trains a leakage-free Random Forest baseline on the PaySim mobile-money dataset, (ii) continuously monitors fraud-class recall on rolling windows of a transaction stream, (iii) flags concept drift using a two-proportion statistical significance test on recall rather than a bare fixed-point threshold, and (iv) automatically retrains on a replay of historical data combined with newly observed transactions, hot-swapping the updated model into service with no manual intervention or downtime. During development we discovered that a naively engineered baseline (using sender/recipient account-balance features) achieved a deceptively high 0.71 AUC-PR by exploiting a PaySim simulator artifact rather than learning genuine fraud behaviour; we document this failure mode and report results for the corrected, leakage-free model instead. On the real chronologically held-out 20\% of PaySim (1{,}272{,}524 transactions, 4{,}254 fraud), the corrected model achieves AUC-PR 0.462 and 81.5\% recall at 17.2\% precision at the operating threshold, and the offline streaming evaluation raises no false drift alarms across 17 real held-out days. When two synthetic new fraud patterns are injected into that same real stream, DriftSentry detects each one within one monitoring window and recovers recall from 0.44--0.65 to 0.89--0.95 on the very next unseen window after an automatic retrain that completes in under one second. A live, real-time replication of the same loop on the deployed system reproduces this recovery (0.16$\rightarrow$0.90 and 0.65$\rightarrow$0.95) end-to-end through a React/FastAPI/Supabase dashboard.
+\end{abstract}
+
+\begin{IEEEkeywords}
+concept drift, fraud detection, continual learning, streaming machine learning, catastrophic forgetting, random forest, PaySim, model retraining, explainable AI
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Fraud detection systems that protect digital transactions are, in almost every deployment, trained once on a fixed slice of historical data and then left to make predictions using the patterns they originally learned. Fraudsters, however, do not stand still: new strategies emerge as older ones are shut down, mule-account behaviour shifts, and spending patterns change with seasons, platforms, and regulation. This continuous change in the statistical relationship between transaction features and the fraud label is known as \emph{concept drift} \cite{gama2014survey}.
+
+Because of drift, a model that performs well at launch quietly becomes less effective over time, particularly at catching fraud (recall), even while overall accuracy looks stable due to extreme class imbalance. The common industry response --- retraining on a fixed calendar schedule --- still leaves the system exposed for the full gap between drift onset and the next retrain.
+
+DriftSentry is a self-monitoring, self-adapting alternative: a pipeline that continuously tracks its own fraud recall on rolling batches of streaming transactions, automatically detects when performance has degraded beyond what is explainable by sampling noise, and retrains itself immediately, without waiting for a calendar date or a human in the loop. This paper reports the system as actually built and empirically evaluated, including a significant midstream correction: an early feature set was found to encode a dataset artifact that acted as a hidden label, and the reported baseline reflects the corrected, leakage-free feature set.
+
+The remainder of this paper is organized as follows. Section II reviews related work on concept drift and fraud detection. Section III describes the dataset, feature engineering (including the leakage discovery), the baseline model, the drift-detection statistic, and the retraining mechanism. Section IV describes the experimental setup, covering both an offline evaluation on real held-out data and a live, real-time replication on the deployed system. Section V reports results. Section VI discusses limitations and deviations from the original project plan. Section VII concludes.
+
+\section{Related Work}
+
+Dal Pozzolo \emph{et al.} \cite{dalpozzolo2015} studied credit-card fraud detection under concept drift with delayed supervised labels, using sliding-window learning and drift-adaptive ensembles, and showed that fraud detectors degrade measurably under drift and label delay. Their work is limited to credit-card transactions and does not integrate an automatic, recall-triggered retraining loop or post-hoc explainability; DriftSentry adds both on top of a drift-aware detector.
+
+Bifet and Gaval\`{a} \cite{bifet2007adwin} proposed ADWIN, an adaptive sliding window with statistical guarantees on false-positive and false-negative drift detection rates. ADWIN is general-purpose and statistically rigorous but is not fraud-specific and is comparatively difficult for non-specialist stakeholders to configure and interpret. DriftSentry instead uses a two-proportion z-test directly on fraud-class recall, trading some of ADWIN's generality for a metric that is immediately interpretable to a fraud-analytics audience.
+
+Gama \emph{et al.} \cite{gama2014survey} provide a comprehensive survey and taxonomy of concept-drift adaptation methods across domains, but do not instantiate a fraud-specific, deployable system. DriftSentry implements a concrete instance of the survey's adaptive-learning strategies, specialized to transaction fraud.
+
+L\'{o}pez-Rojas \emph{et al.} \cite{paysim2016} introduced PaySim, an agent-based simulator producing a public, chronologically ordered synthetic mobile-money fraud dataset, which is the primary dataset used in this work. As is common with synthetic simulators, PaySim encodes simulator-specific regularities that are not present in real payment data; Section III-B documents one such regularity that this project discovered and removed.
+
+Parisi \emph{et al.} \cite{parisi2019continual} review rehearsal, regularization, and architectural strategies against catastrophic forgetting in continual learning, establishing replay of past samples as an effective way to retain old knowledge while learning new patterns. DriftSentry applies this replay principle at a lightweight scale suited to tree ensembles: a fixed-size replay buffer of historical training data is combined with newly labelled transactions at every retrain.
+
+Finally, a body of comparative work on Random Forest and XGBoost with SMOTE oversampling for imbalanced credit-card fraud classification (2023--2024) reports strong AUC and favourable precision--recall trade-offs on static train/test splits, but does not address performance decay after deployment. DriftSentry extends these classifiers with continuous rolling-window evaluation and automatic retraining once deployed. For per-prediction explainability, this work uses SHAP \cite{lundberg2017shap}, computed with a tree-model-specific explainer directly against the deployed Random Forest \cite{breiman2001rf}, rather than a static before/after global feature-importance comparison.
+
+\section{Methodology}
+
+\subsection{Dataset and Chronological Split}
+
+The primary dataset is PaySim \cite{paysim2016}, containing 6{,}362{,}620 mobile-money transactions with an overall fraud rate of 0.129\%. Data is sorted by the simulator's discrete time step and split \emph{chronologically} 80/20 into a training period (5{,}090{,}096 transactions) and a held-out test period (1{,}272{,}524 transactions, 4{,}254 of them fraud, a test-period fraud rate of 0.334\%). A chronological split, rather than a random split, is essential in this setting: it prevents information from the future leaking into training and matches how the model would actually be evaluated in deployment.
+
+The IEEE-CIS Fraud Detection dataset \cite{ieeecis2019} was also acquired and cleaned (missing-value imputation, one-hot encoding of categorical fields, dropping columns with $>$90\% missingness) and used for exploratory data analysis, but --- as documented in Section VI --- it was not incorporated into model training or the drift experiments reported here.
+
+\subsection{Feature Engineering and the Discovery of Label Leakage}
+
+An initial feature set included the sender's and recipient's account balances before and after each transaction (\texttt{oldbalanceOrg}, \texttt{newbalanceOrig}, \texttt{oldbalanceDest}, \texttt{newbalanceDest}) together with the resulting balance-consistency errors. A model trained on these features reported deceptively strong offline metrics (AUC-PR $\approx$ 0.71). Auditing the feature importances and the underlying data revealed the cause: in PaySim, 99.3\% of fraudulent \texttt{TRANSFER} transactions leave the recipient's balance at exactly 0 before and after the transaction, while 0.0\% of legitimate transfers do. This is a known artifact of how the PaySim simulator models the \texttt{TRANSFER} transaction type, not a property of real fraud behaviour, and a model exploiting it is effectively reading a disguised copy of the label rather than learning transferable fraud indicators.
+
+All six balance-derived columns were therefore removed. The final feature set retained for training is:
+\begin{itemize}
+  \item \texttt{amount} --- transaction amount;
+  \item one-hot transaction type: \texttt{CASH\_IN}, \texttt{CASH\_OUT}, \texttt{DEBIT}, \texttt{PAYMENT}, \texttt{TRANSFER};
+  \item \texttt{orig\_txn\_count} --- the sender's transaction count so far (computed strictly from past transactions);
+  \item \texttt{amount\_deviation\_ratio} --- this amount relative to the sender's historical average (1.0 when no history exists);
+  \item \texttt{dest\_fanin\_count} --- the number of distinct senders the recipient has received from so far;
+  \item \texttt{dest\_is\_new} --- whether this is the recipient account's first-ever transaction;
+  \item \texttt{hour\_of\_day} --- derived from PaySim's time step modulo 24, added because fraud in this dataset is markedly more common overnight than during the day.
+\end{itemize}
+All behavioural features are computed using only information available strictly before the current transaction in chronological order, so no future information leaks into a feature value.
+
+\subsection{Baseline Model}
+
+Following the original project plan, both a Random Forest and an XGBoost classifier were trained under 5-fold time-series cross-validation on the corrected feature set; Random Forest achieved marginally higher cross-validated recall and was selected as the deployed model. The final Random Forest (300 trees, \texttt{class\_weight="balanced"}, \texttt{max\_features="sqrt"}) is trained on the full training period with negative downsampling (all 3{,}959 training-period fraud rows plus 500{,}000 randomly sampled legitimate rows, for 503{,}959 training rows total). The leaf-size hyperparameter (\texttt{min\_samples\_leaf} $\in \{5, 20, 50\}$) is chosen on a validation slice carved from the last 20\% of the training period --- never the held-out test period --- by cross-validated AUC-PR, selecting 20.
+
+\subsection{Streaming Simulation}
+
+Two complementary streaming evaluations are used. The \emph{offline} evaluation replays the real, chronologically ordered held-out test period as consecutive one-day windows (24 PaySim time steps each), giving 17 windows. The \emph{live} evaluation runs the same mechanism in real time inside the deployed backend, drawing transactions from a held-out sample at approximately 10 transactions/second in windows of 200 transactions, with the fraud rate inflated to 20\% so that each short demo window contains a statistically legible number of fraud cases.
+
+Because the real PaySim held-out period contains no significant concept drift (Section V-B), two synthetic new fraud patterns are injected into both evaluations to exercise the detection-and-retraining loop under genuine distribution shift:
+\begin{itemize}
+  \item \textbf{Small-value transfer ring}: \texttt{TRANSFER}s of Rs.\,2{,}000--25{,}000 to already-established recipients (fan-in 2--7) during daytime hours --- evading the base model's learned association between transfers and brand-new, high fan-in-1 recipients.
+  \item \textbf{Fake-merchant billing}: \texttt{PAYMENT}s of Rs.\,15{,}000--150{,}000 to a single high-traffic ``merchant'' recipient (fan-in 15--40) during daytime hours --- evading the base model's learned association between payments and one-off, fan-in-1 merchants.
+\end{itemize}
+Sender-history features for injected fraud are kept at values typical of genuine first-time PaySim senders, so a retrained model cannot learn a trivial shortcut on them.
+
+\subsection{Drift Detection}
+
+For every closed window, the fraud-class recall is compared against a \emph{reference recall} pooled from the last few windows scored by the \emph{same} model version. Rather than flagging drift whenever the raw drop exceeds a fixed percentage point threshold, DriftSentry additionally requires the drop to be statistically significant under a one-sided two-proportion z-test:
+\begin{equation}
+z = \frac{r_{\text{ref}} - r}{\sqrt{\hat{p}(1-\hat{p})\left(\frac{1}{n} + \frac{1}{n_{\text{ref}}}\right)}}
+\end{equation}
+where $r$ and $n$ are the current window's recall and fraud count, $r_{\text{ref}}$ and $n_{\text{ref}}$ are the pooled reference recall and fraud count, and $\hat{p}$ is the pooled true-positive rate. Drift is flagged only when the drop is at least 10 percentage points \emph{and} $z \geq 2.33$ (approximately a 1\% one-sided false-alarm rate per window). This guards against the fixed-threshold rule in the original project design firing on ordinary sampling noise when a window contains only a few dozen fraud cases, which is the common case in both the offline and live streaming settings here.
+
+\subsection{Automatic, Forgetting-Aware Retraining}
+
+On a drift flag, the system retrains a fresh Random Forest (same hyperparameters as the base model) on the union of (a) a fixed replay buffer sampled from the original training period --- all training-period fraud plus 100{,}000 resampled legitimate rows --- and (b) the transactions observed in the most recent window(s), with the newly observed fraud rows oversampled fivefold so that the large historical buffer does not drown out the new pattern. The retrained model is hot-swapped into the serving path with no restart, and every retrain is validated \emph{prequentially}: the pre-retrain and post-retrain models are both scored against the very next, still-unseen window, so the reported recall improvement is never measured on data the new model has already trained on.
+
+\subsection{System Architecture}
+
+The system is implemented as: a React/Vite/Chart.js dashboard; a FastAPI backend serving \texttt{/predict}, a SecureBank demo endpoint, and the live simulator's control and telemetry endpoints; a scikit-learn Random Forest as the ML core, with a SHAP \texttt{TreeExplainer} \cite{lundberg2017shap} providing per-prediction, plain-language explanations of why a transaction was flagged; and Supabase (managed PostgreSQL) storing predictions, drift alerts, retraining history, and live-simulation history. To keep the live loop responsive, database writes from the streaming simulator are handed to a background writer thread rather than performed inline, and the API layer maintains a small pool of warm, health-checked database connections rather than opening a new connection per request.
+
+\section{Experimental Setup}
+
+Three evaluations are reported. \textbf{(1) Base model evaluation}: the final Random Forest, trained once on the full training period, is scored once against the untouched held-out test period. \textbf{(2) Offline closed-loop evaluation}: the real held-out test period is replayed window-by-window, first without any injected drift (to test the false-alarm rate) and then with the two synthetic scam patterns injected from window 20 and window 25 respectively, running the full detect-retrain-validate loop. \textbf{(3) Live closed-loop evaluation}: the same loop is exercised on the deployed backend in real time, with three consecutive 5-window stages (baseline, then each new scam pattern introduced in turn), and the pipeline is monitored end-to-end through the dashboard, including confirming that the model reverts to the base version once a simulation run ends.
+
+\section{Results}
+
+\subsection{Base Model Performance}
+
+Table \ref{tab:base} reports test-period performance of the corrected, leakage-free model at three operating thresholds. Because \texttt{TRANSFER} fraud in PaySim is disproportionately associated with brand-new, single-sender recipient accounts --- a genuine behavioural signal, unlike the removed balance features --- transfer-type recall reaches 100\% at low-to-moderate thresholds, while cash-out recall, which relies more heavily on amount and timing, is markedly lower.
+
+\begin{table}[htbp]
+\caption{Base model (v5) test-set performance, 1{,}272{,}524 held-out transactions, 4{,}254 fraud (AUC-PR = 0.462 overall; 0.576 for TRANSFER, 0.521 for CASH\_OUT)}
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Threshold & Precision & Recall & Recall (Transfer / Cash-out) \\
+\midrule
+0.5 & 0.120 & 0.839 & 1.000 / 0.677 \\
+0.7 & 0.172 & 0.815 & 1.000 / 0.629 \\
+0.9 & 0.203 & 0.768 & 0.976 / 0.561 \\
+\bottomrule
+\end{tabular}
+\label{tab:base}
+\end{center}
+\end{table}
+
+\subsection{Offline Closed-Loop Evaluation}
+
+With no injected drift, the detector raises \textbf{zero} false alarms across all 17 real held-out days, confirming that the z-test threshold is not oversensitive to the natural window-to-window variance of a real chronological stream. With the two scam patterns injected, drift is flagged exactly at window 20 (recall drops to 0.481 against a reference of 0.836, $z = 13.2$) and again at window 25, immediately after the second pattern is introduced (recall drops to 0.637 against a reference of 0.908, $z = 14.8$). Table \ref{tab:offline-retrain} reports the prequential validation of both retrains: recall on the very next, unseen window rises from 0.44 to 0.89 after the first retrain and from 0.61 to 0.91 after the second, in both cases within a wall-clock retraining time of under one second on commodity hardware. Fig. \ref{fig:offline} contrasts this recovery against a model that is never retrained, which instead settles near 0.31--0.47 recall for the remainder of the injected period.
+
+\begin{table}[htbp]
+\caption{Offline retrain validation (prequential: scored on the next unseen window)}
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Trained on / tested on & Recall before & Recall after & Time (s) \\
+\midrule
+Window 20 $\rightarrow$ 21 & 0.442 & 0.889 & 0.95 \\
+Window 25 $\rightarrow$ 26 & 0.614 & 0.907 & 0.93 \\
+\bottomrule
+\end{tabular}
+\label{tab:offline-retrain}
+\end{center}
+\end{table}
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{drift_detection_plot.png}}
+\caption{Offline evaluation on the real held-out stream with two synthetic scams injected at windows 20 and 25. DriftSentry (solid) recovers recall within one window of each drift; a never-retrained static model (dashed) does not.}
+\label{fig:offline}
+\end{figure}
+
+\subsection{Live Closed-Loop Evaluation}
+
+The same loop, run in real time against the deployed backend over three 5-window stages (baseline, then each scam pattern), processed 3{,}000 transactions in 321 seconds (9.3 transactions/second, including database logging). No drift was flagged during the five baseline windows. The first injected pattern was detected at the first window of stage 2 (recall 0.343) and confirmed at the second (recall 0.118); retraining and prequential validation on the next unseen window showed the pre-retrain model would have achieved only 0.161 recall against 0.903 for the retrained model. The second injected pattern was detected analogously at the start of stage 3 (window recalls 0.528, then 0.575); validation on the next window showed 0.651 recall before retraining against 0.953 after. In both cases the model reverted automatically to the original base version once the run finished, so that the adapted, scam-specific model did not remain live for unrelated traffic (e.g. the SecureBank demo).
+
+\section{Discussion and Limitations}
+
+Several aspects of the delivered system differ from the original project plan and are reported here for completeness rather than omitted. First, the drift trigger is a statistical z-test rather than a bare fixed-percentage-point rule; this was a deliberate refinement made after observing that a fixed threshold alone is prone to false alarms on the small per-window fraud counts typical of both the offline and live streaming settings. Second, explainability is delivered as per-transaction SHAP attributions computed against the live model, rather than as a static, aggregate before/after feature-importance comparison; SHAP was already part of the deployed stack and provides a strictly more granular explanation. Third, the IEEE-CIS dataset was cleaned and explored but not incorporated into the reported drift and retraining experiments, which use PaySim exclusively; extending the drift evaluation to IEEE-CIS's own (real, not synthetic) chronological drift is left as future work. Fourth, containerized deployment (Docker) was not implemented; the system runs as a local Python virtual environment and a Vite development server.
+
+More fundamentally, the corrected model's precision at the deployed threshold (17.2\% at recall 81.5\%) is markedly lower than the figures an uncorrected, leaky feature set would report, and lower than the headline numbers typically quoted in static-split fraud-classification literature. This is an intentional trade-off: the removed features encoded a PaySim-specific artifact rather than a transferable fraud signal, and reporting metrics inflated by that artifact would misrepresent the model's real detection capability. Because the injected drift patterns are synthetic constructions rather than genuinely evolving real-world fraud, the magnitude of the demonstrated recall recovery should be read as a validation of the detection-and-retraining mechanism rather than as a prediction of recovery speed against unknown real-world drift.
+
+\section{Conclusion and Future Work}
+
+This work presented DriftSentry, a closed-loop fraud detection system that monitors its own fraud recall in real time, statistically distinguishes genuine concept drift from ordinary sampling noise, and retrains and hot-swaps itself with no manual intervention. Beyond the mechanism itself, this project's principal empirical finding is methodological: a plausible-looking, high-performing baseline (0.71 AUC-PR) was found to be exploiting a simulator artifact rather than learning fraud behaviour, and correcting it is a necessary precondition for any subsequent drift or retraining claim to be meaningful. On the corrected model, DriftSentry detects two independently constructed synthetic fraud patterns within one monitoring window of their appearance and recovers recall from 0.44--0.65 to 0.89--0.95 within a single automatic retrain, both offline on real held-out data and live on the deployed system. Future work includes evaluating the loop against IEEE-CIS's own real chronological drift, replacing the fixed replay-buffer size with an adaptive one, and containerizing the deployment for reproducible, non-local evaluation.
+
+\begin{thebibliography}{00}
+\bibitem{dalpozzolo2015} A. Dal Pozzolo, G. Boracchi, O. Caelen, C. Alippi, and G. Bontempi, ``Credit card fraud detection and concept-drift adaptation with delayed supervised information,'' in \emph{Proc. Int. Joint Conf. Neural Networks (IJCNN)}, 2015.
+\bibitem{bifet2007adwin} A. Bifet and R. Gaval\`{a}, ``Learning from time-changing data with adaptive windowing,'' in \emph{Proc. SIAM Int. Conf. Data Mining (SDM)}, 2007.
+\bibitem{gama2014survey} J. Gama, I. \v{Z}liobait\.{e}, A. Bifet, M. Pechenizkiy, and A. Bouchachia, ``A survey on concept drift adaptation,'' \emph{ACM Comput. Surv.}, vol. 46, no. 4, pp. 1--37, 2014.
+\bibitem{paysim2016} E. A. L\'{o}pez-Rojas, A. Elmir, and S. Axelsson, ``PaySim: A financial mobile money simulator for fraud detection,'' in \emph{Proc. 28th European Modeling and Simulation Symp. (EMSS)}, 2016.
+\bibitem{parisi2019continual} G. I. Parisi, R. Kemker, J. L. Part, C. Kanan, and S. Wermter, ``Continual lifelong learning with neural networks: A review,'' \emph{Neural Networks}, vol. 113, pp. 54--71, 2019.
+\bibitem{ieeecis2019} Vesta Corporation, ``IEEE-CIS Fraud Detection Dataset,'' Kaggle, 2019.
+\bibitem{smote-comparative} ``Comparative studies on Random Forest, XGBoost, and SMOTE for imbalanced credit-card fraud classification,'' \emph{Int. J. Safety and Security Engineering}, 2023--2024.
+\bibitem{lundberg2017shap} S. M. Lundberg and S.-I. Lee, ``A unified approach to interpreting model predictions,'' in \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2017.
+\bibitem{breiman2001rf} L. Breiman, ``Random forests,'' \emph{Machine Learning}, vol. 45, no. 1, pp. 5--32, 2001.
+\bibitem{pedregosa2011sklearn} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{J. Mach. Learn. Res.}, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}
+
+\end{document}

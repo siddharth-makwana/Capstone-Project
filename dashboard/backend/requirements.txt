@@ -1,0 +1,13 @@
+fastapi==0.128.8
+uvicorn[standard]==0.39.0
+psycopg2-binary==2.9.12
+python-dotenv==1.2.1
+# must match the version the .pkl models were trained with (see model_v5_config.json)
+scikit-learn==1.6.1
+joblib==1.5.3
+pandas==2.3.3
+numpy==2.0.2
+shap==0.49.1
+pydantic==2.13.5
+# only needed for the plots in offline_drift_experiment.py
+matplotlib

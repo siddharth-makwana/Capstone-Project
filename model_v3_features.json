@@ -1,0 +1,15 @@
+[
+  "amount",
+  "oldbalanceDest",
+  "newbalanceDest",
+  "errorBalanceDest",
+  "type_CASH_IN",
+  "type_CASH_OUT",
+  "type_DEBIT",
+  "type_PAYMENT",
+  "type_TRANSFER",
+  "orig_txn_count",
+  "amount_deviation_ratio",
+  "dest_fanin_count",
+  "dest_is_new"
+]
