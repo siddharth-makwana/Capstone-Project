@@ -1,0 +1,93 @@
+"""Closed-loop prequential simulation on IEEE-CIS weekly windows (real drift, no injection).
+Same loop semantics as stream_runner.py (label delay, detector reset on retrain)."""
+import os
+import sys
+import time
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import average_precision_score
+
+sys.path.insert(0, os.path.dirname(__file__))
+import detectors as D  # noqa: E402
+import ieee_data as ID  # noqa: E402
+
+OVERSAMPLE = 5
+RETRAIN_LEGIT = 20_000
+_S = {}
+
+
+def init_worker(n_jobs=2):
+    df = ID.stream()
+    model, thr, replay = ID.base_model_and_replay()
+    model.set_params(n_jobs=n_jobs)
+    feats = ID.features(df)
+    stream = df[df.week >= ID.TRAIN_WEEKS].copy()
+    stream["p_base"] = model.predict_proba(stream[feats])[:, 1]
+    _S.update(stream=stream, feats=feats, thr=thr, replay=replay, n_jobs=n_jobs,
+              weeks=sorted(stream.week.unique()),
+              idx={w: np.flatnonzero(stream.week.values == w) for w in stream.week.unique()})
+
+
+def _retrain(win, seed):
+    feats = _S["feats"]
+    fraud, legit = win[win.isFraud == 1], win[win.isFraud == 0]
+    legit = legit.sample(n=min(RETRAIN_LEGIT, len(legit)), random_state=seed)
+    data = pd.concat([_S["replay"][feats + ["isFraud"]], legit[feats + ["isFraud"]]]
+                     + [fraud[feats + ["isFraud"]]] * (1 + OVERSAMPLE), ignore_index=True)
+    m = RandomForestClassifier(n_estimators=ID.N_TREES, min_samples_leaf=ID.LEAF, max_features="sqrt",
+                               class_weight="balanced", n_jobs=_S["n_jobs"], random_state=seed)
+    return m.fit(data[feats], data.isFraud)
+
+
+def run(detector, seed, label_delay=0, bootstrap=True):
+    st, feats, thr = _S["stream"], _S["feats"], _S["thr"]
+    reg = D.registry(seed)
+    det = reg[detector]()
+    boot = np.random.default_rng(30_000 + seed)
+    model, model_id, pending, history, rows, secs = None, 0, [], {}, [], []
+    for w in _S["weeks"]:
+        idx = _S["idx"][w]
+        if bootstrap:
+            idx = boot.choice(idx, size=len(idx), replace=True)
+        win = st.iloc[idx]
+        y = win.isFraud.values
+        ps = win.p_base.values
+        p = ps if model is None else model.predict_proba(win[feats])[:, 1]
+        pred = p >= thr
+        err_all = (pred != (y == 1)).astype(np.int8)
+        err_fraud = (~pred[y == 1]).astype(np.int8)
+        pending.append((w, model_id, err_all, err_fraud, p))
+        history[w] = win
+        for k in [k for k in history if k < w - label_delay]:
+            del history[k]
+        if isinstance(det, (D.Periodic, D.Never, D.ScoreKS)):
+            fired = det.update_window(err_all, err_fraud, p)
+        else:
+            fired = False
+            for x in pending:
+                if x[0] <= w - label_delay and x[1] == model_id:
+                    fired = det.update_window(x[2], x[3], x[4]) or fired
+        pending = [x for x in pending if x[0] > w - label_delay]
+        retrained = False
+        if fired and (w - label_delay) in history:
+            t0 = time.time()
+            model = _retrain(history[w - label_delay], seed)
+            secs.append(time.time() - t0)
+            model_id += 1
+            det = reg[detector]()
+            retrained = True
+        tp = int((pred & (y == 1)).sum())
+        rows.append({"week": w, "n": len(y), "n_fraud": int(y.sum()), "alarm": fired, "retrained": retrained,
+                     "recall": tp / max(y.sum(), 1), "precision": tp / max(pred.sum(), 1),
+                     "auc_pr": average_precision_score(y, p),
+                     "static_auc_pr": average_precision_score(y, ps),
+                     "static_recall": int(((ps >= thr) & (y == 1)).sum()) / max(y.sum(), 1)})
+    df = pd.DataFrame(rows)
+    s = {"detector": detector, "seed": seed, "label_delay": label_delay,
+         "n_retrains": int(df.retrained.sum()), "n_alarms": int(df.alarm.sum()),
+         "auc_pr": df.auc_pr.mean(), "recall": df.recall.mean(), "precision": df.precision.mean(),
+         "static_auc_pr": df.static_auc_pr.mean(), "static_recall": df.static_recall.mean(),
+         "retrain_sec_mean": float(np.mean(secs)) if secs else np.nan}
+    return s, df

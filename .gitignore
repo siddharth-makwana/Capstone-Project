@@ -26,3 +26,7 @@ baseline_model_v1.pkl
 .env.*
 **/.env.*
 !**/.env.example
+
+# Research workspace
+.venv-research/
+data_cache/

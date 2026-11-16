@@ -1,0 +1,69 @@
+# Research State — DriftSentry (autoresearch)
+project:
+  title: "DriftSentry: class-conditional, statistically gated drift detection with replay retraining for fraud streams"
+  question: >
+    Does a window-level, effect-size-gated two-proportion test on fraud-class recall detect
+    fraud concept drift with fewer false alarms and comparable delay than standard
+    performance-aware detectors (DDM, EDDM, ADWIN, Page-Hinkley, HDDM, KSWIN, STEPD,
+    minority-class DDM), and how do detection and recovery degrade under label delay?
+  status: active
+  started: "2026-11-16"
+  domain: "concept drift / streaming fraud detection"
+
+literature:
+  key_papers:
+    - {id: nishida2007stepd, title: "Detecting concept drift using statistical testing (STEPD)", year: 2007, relevance: "closest prior detector: test of equal proportions"}
+    - {id: wang2013ddmoci, title: "Concept drift detection for online class imbalance learning (DDM-OCI)", year: 2013, relevance: "monitors minority-class recall"}
+    - {id: wang2018systematic, title: "A systematic study of online class imbalance learning with concept drift", year: 2018, relevance: "minority detectors have high false alarms"}
+    - {id: dalpozzolo2018, title: "Credit card fraud detection: a realistic modeling and a novel learning strategy", year: 2018, relevance: "label delay, alert feedback"}
+    - {id: lebichot2024, title: "Assessment of catastrophic forgetting in continual credit card fraud detection", year: 2024, relevance: "forgetting measurement"}
+    - {id: jesus2022baf, title: "Turning the Tables (BAF)", year: 2022, relevance: "public real-shift benchmark"}
+    - {id: sethi2025prodem, title: "Proactive detection of model degradation ... delayed labels", year: 2025, relevance: "label-free early warning"}
+  open_problems:
+    - "No public, reproducible comparison of class-conditional detectors for fraud streams"
+    - "Detection under realistic label delay rarely evaluated end-to-end with retraining"
+  evidence_gaps:
+    - "Paper v1 had no baselines, single run, no label delay, unmeasured forgetting"
+
+hypotheses:
+  - id: H1
+    statement: "Gated window z-test (ours) gives fewer false alarms than overall-error and fraud-class streaming detectors at equal or better detection delay"
+    status: active
+    priority: high
+  - id: H2
+    statement: "hour_of_day and dest_* features carry PaySim simulator artifacts; removing them lowers AUC-PR and TRANSFER recall"
+    status: active
+    priority: high
+  - id: H3
+    statement: "Label delay d adds ~d windows to detection delay and erodes the advantage of triggered over periodic retraining"
+    status: pending
+    priority: high
+  - id: H4
+    statement: "Replay buffer prevents forgetting: post-retrain recall on original fraud stays within 0.05 of the static model"
+    status: active
+    priority: medium
+  - id: H5
+    statement: "Results transfer to real chronological drift on IEEE-CIS"
+    status: pending
+    priority: high
+
+experiments:
+  proxy_metric: "per-detector: false alarms (no-drift), mean detection delay, miss rate, mean post-onset recall/precision, #retrains; 10 seeds"
+  baseline_value: null
+  best_value: null
+  total_runs: 5   # H1 grid in progress (720 planned)
+  trajectory: []
+
+outer_loop:
+  cycle: 0
+  last_direction: null
+  last_reflection: ""
+
+workspace:
+  findings: "findings.md"
+  log: "research-log.md"
+  literature_dir: "literature/"
+  experiments_dir: "experiments/"
+  to_human_dir: "to_human/"
+  paper_dir: "paper/"
+  review: "paper/DriftSentry_Review_and_Publication_Plan.md"
