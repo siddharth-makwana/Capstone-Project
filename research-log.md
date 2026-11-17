@@ -105,3 +105,9 @@
   none passes), Fig. 5 (IEEE gain vs retrains: all triggers lie near the schedule curve), post-retrain blind spot.
 - Abstract rewritten to 234 words (was 307); contributions, discussion and conclusion amended (floor must not
   reset the gate's reference). Paper is 8 pages; remaining red items: PaySim H3 placeholder, repo URL.
+
+## 2026-11-17 — Data manifest stored (data/)
+- src/build_data_manifest.py writes data/: raw-data SHA-256s, PaySim split + 17 test windows, 10 seed patterns + all 31,500 injected fraud rows, IEEE-CIS 26 weekly windows, feature sets, experiment registry; data/README.md describes the workflow.
+- Verified: stored injected rows reproduce H1 static recall on injected fraud in all 270 drift windows.
+- Found and fixed: paper said 205 IEEE-CIS features; actual model input is 203 (205 counted isFraud/week).
+- Noted: seed draw gave 8 transfer-ring vs 2 fake-merchant patterns — state in paper.

@@ -1,0 +1,22 @@
+{
+  "rows_total": 6362620,
+  "fraud_total": 8213,
+  "split": "chronological 80/20 on rows sorted by step (stable sort)",
+  "split_row_index": 5090096,
+  "train_rows": 5090096,
+  "train_fraud": 3959,
+  "train_step_range": [
+    1,
+    355
+  ],
+  "test_rows": 1272524,
+  "test_fraud": 4254,
+  "test_step_range": [
+    355,
+    743
+  ],
+  "base_model_training_rows": "all train fraud + 500,000 legit sampled with random_state=42",
+  "replay_buffer": "all train fraud + 100,000 train legit (replay_buffer_v5.csv.gz)",
+  "retrain_window_sample": "fraud rows of the labelled window x6 (1 + 5 oversampled) + up to 20,000 legit rows",
+  "operating_threshold": 0.7
+}

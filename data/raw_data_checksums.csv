@@ -1,0 +1,7 @@
+file,kind,source,bytes,sha256
+PS_20174392719_1491204439457_log.csv,raw dataset,"PaySim (Kaggle: ealaxi/paysim1, Lopez-Rojas et al. 2016)",493534783,16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b
+train_transaction.csv.zip,raw dataset,"IEEE-CIS Fraud Detection (Kaggle competition, Vesta 2019)",61183858,d426943b810094085d572023df5e7d52e57d67f6e40d087bd88a3ebeae0b6c4a
+train_identity.csv.zip,raw dataset (not used),"IEEE-CIS Fraud Detection (Kaggle competition, Vesta 2019)",3420957,b016d986538f4ce34b006e734d172bbf4ed987e984db66fa65d1618b86f40ff0
+model_v5_honest.pkl,model,PaySim base Random Forest (dashboard/backend/train_model.py),13415216,c5c03dc0631162d0bc3e9fdbf00f2868b8210fa0f2e45caf68cbaa0945518454
+model_v5_config.json,model config,PaySim base model config + test metrics,1628,7a8cfec894e7c8b0a7b259b612510c4421eade006e914bba6fe9f5e4e9f5ba16
+replay_buffer_v5.csv.gz,derived data,PaySim replay buffer: all train fraud + 100k train legit,803098,e1c24fb988bd006ad5608a95d4767799447790ee8b1757843f68476ad38b078c
