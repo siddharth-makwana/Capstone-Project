@@ -1,0 +1,14 @@
+{
+  "night_share_legit": 0.01788852996038812,
+  "night_share_fraud": 0.28661877511262634,
+  "fraud_rate_by_hour_min": 0.0005279293130435587,
+  "fraud_rate_by_hour_max": 0.2230347349177331,
+  "transfer_dest_seen_once_legit": 0.014924018365695181,
+  "transfer_dest_seen_once_fraud": 0.5445447888699048,
+  "amount_eq_oldbalanceOrg_fraud": 0.9782052843053696,
+  "amount_eq_oldbalanceOrg_legit": 0.0,
+  "fraud_per_day_mean": 264.93548387096774,
+  "fraud_per_day_std": 23.46335509380669,
+  "legit_per_day_min": 0,
+  "legit_per_day_max": 573984
+}

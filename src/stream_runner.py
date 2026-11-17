@@ -156,6 +156,8 @@ def _summarise(df, alarms, detector, seed, magnitude, onset, label_delay, retrai
          "family": pattern["family"] if pattern else None}
     if magnitude == 0:
         s["false_alarms"] = len(alarms)
+        s["delay"] = np.nan          # keep one fixed schema for every run (CSV is appended)
+        s["missed"] = np.nan
         post = df
     else:
         s["false_alarms"] = sum(a < onset for a in alarms)

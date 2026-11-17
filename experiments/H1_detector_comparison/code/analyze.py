@@ -88,16 +88,31 @@ def main(out, delay):
 
 
 def _pareto(t):
-    fig, ax = plt.subplots(figsize=(3.5, 2.8))
+    # x: retrains (symlog so 0..17 fits), y: post-onset recall; marker = trigger family,
+    # hollow marker = raised >=1 false alarm per no-drift run on average.
+    marks = {"ours": "o", "overall": "s", "fraud": "^", "label-free": "D", "schedule": "v"}
+    # label only points with free space around them; Table II has every trigger
+    label = {"OURS": (-14, 5), "Periodic-1": (-38, 3), "Static": (5, -1), "HDDM_W": (5, -2), "DDM": (-6, -10),
+             "EDDM": (-8, -10), "Periodic-7": (5, -8), "HDDM_A": (5, 2)}
+    fig, ax = plt.subplots(figsize=(3.5, 2.7))
     for _, r in t.iterrows():
-        ax.scatter(r.retrains, r.recall_post, s=28 + 60 * r.fa_nodrift, color=COLORS[r.group],
-                   edgecolor="black", linewidth=0.4, zorder=3)
-        ax.annotate(r.detector, (r.retrains, r.recall_post), fontsize=5.5, xytext=(3, 2), textcoords="offset points")
-    ax.set_xlabel("Retrains per run (mean)")
+        hollow = r.fa_nodrift >= 1
+        ax.scatter(r.retrains, r.recall_post, s=26, marker=marks[r.group],
+                   facecolor="white" if hollow else COLORS[r.group], edgecolor=COLORS[r.group],
+                   linewidth=1.1, zorder=3)
+        if r.detector in label:
+            name = "Ours" if r.detector == "OURS" else r.detector
+            ax.annotate(name, (r.retrains, r.recall_post), fontsize=5.5, xytext=label[r.detector],
+                        textcoords="offset points")
+    ax.set_xscale("symlog", linthresh=1)
+    ax.set_xticks([0, 1, 2, 5, 10, 17])
+    ax.set_xticklabels(["0", "1", "2", "5", "10", "17"])
+    ax.set_xlabel("Retrains per run (mean, symlog)")
     ax.set_ylabel("Post-onset recall (mean)")
-    for g, c in COLORS.items():
-        ax.scatter([], [], color=c, label=g, s=20, edgecolor="black", linewidth=0.4)
-    ax.legend(fontsize=5.5, frameon=False, loc="lower right")
+    for g in COLORS:
+        ax.scatter([], [], marker=marks[g], color=COLORS[g], label=g, s=20)
+    ax.scatter([], [], marker="o", facecolor="white", edgecolor="black", label="$\\geq$1 false alarm / run", s=20)
+    ax.legend(fontsize=5.2, frameon=True, framealpha=0.9, loc="center left", bbox_to_anchor=(0.0, 0.42))
     ax.grid(alpha=0.3)
     fig.tight_layout()
     fig.savefig(os.path.join(FIG, "pareto_recall_retrains.pdf"))
@@ -112,9 +127,8 @@ def _cd(ranks, cd):
     ax.set_yticklabels(ranks.index, fontsize=6)
     ax.invert_yaxis()
     best = ranks.values[0]
-    ax.axvspan(best, best + cd, color="#D55E00", alpha=0.12, label=f"CD = {cd:.2f}")
-    ax.set_xlabel("Mean rank (lower is better)")
-    ax.legend(fontsize=6, frameon=False, loc="lower right")
+    ax.axvspan(best, best + cd, color="#D55E00", alpha=0.12)
+    ax.set_xlabel(f"Mean rank (lower is better); shaded = CD {cd:.2f}", fontsize=7)
     ax.tick_params(axis="x", labelsize=6)
     fig.tight_layout()
     fig.savefig(os.path.join(FIG, "cd_ranks.pdf"))
@@ -129,8 +143,8 @@ def _timeline():
     seed = int(onset.index[onset == onset.min()][0])
     w = w[w.seed == seed]
     fig, ax = plt.subplots(figsize=(3.5, 2.4))
-    style = {"Static": ("#555555", "--"), "OURS": ("#D55E00", "-"), "Periodic-1": ("#000000", ":"),
-             "DDM": ("#0072B2", "-."), "STEPD-fraud": ("#009E73", "-")}
+    style = {"Static": ("#555555", "--"), "Periodic-1": ("#000000", ":"), "DDM": ("#0072B2", "-."),
+             "OURS": ("#D55E00", "-")}
     for det, (c, ls) in style.items():
         d = w[w.detector == det].sort_values("window_id")
         ax.plot(d.window_id, d.recall, color=c, linestyle=ls, label=det, linewidth=1.2)

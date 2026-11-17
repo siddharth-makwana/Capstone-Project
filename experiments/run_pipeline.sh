@@ -1,12 +1,14 @@
 #!/bin/bash
-# Runs the remaining pre-registered experiments one after another once H1 has finished.
+# Runs every pre-registered experiment in order. Each grid skips runs already saved,
+# so this can be stopped and re-run at any time to resume.
 # Usage (from project root): bash experiments/run_pipeline.sh
 set -u
 cd "$(dirname "$0")/.."
 PY=.venv-research/bin/python
 LOG=experiments/pipeline.log
 
-while pgrep -f "H1_detector_comparison/code/run.py" >/dev/null; do sleep 60; done
+echo "$(date) H1 detector grid start/resume" >> $LOG
+$PY experiments/H1_detector_comparison/code/run.py --procs 5 2>&1 | grep -v n_jobs >> $LOG
 echo "$(date) H1 finished" >> $LOG
 
 echo "$(date) H2 ablation start" >> $LOG

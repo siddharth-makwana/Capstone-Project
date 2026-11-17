@@ -1,0 +1,21 @@
+utility = recall_post - 0.02*retrains
+Friedman chi2=428.49 p=2.01e-80 k=18 n=30 CD(0.05)=4.809
+detector
+DROP-only        3.15
+OURS             3.15
+HDDM_A-fraud     3.25
+DDM-fraud        4.45
+ADWIN-fraud      4.50
+OURS-z-only      4.55
+STEPD-fraud      7.38
+Periodic-3       9.48
+KS-scores        9.95
+Periodic-7      10.70
+HDDM_A          10.80
+ADWIN           10.83
+PageHinkley     11.17
+DDM             13.07
+Static          14.70
+HDDM_W          16.37
+EDDM            16.55
+Periodic-1      16.95

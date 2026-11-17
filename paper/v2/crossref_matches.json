@@ -1,0 +1,205 @@
+{
+ "gama2004ddm": {
+  "doi": "10.1007/978-3-540-28645-5_29",
+  "title": "Learning with Drift Detection",
+  "year": 2004,
+  "venue": "Lecture Notes in Computer Science",
+  "score": 59.58226
+ },
+ "baena2006eddm": {
+  "doi": "10.21203/rs.3.rs-141880/v1",
+  "title": "Minority Resampling Based Ensemble Framework Using Enhanced Early Drift Detection Method For Imbalanced Data Streams",
+  "year": 2021,
+  "venue": "",
+  "score": 25.764027
+ },
+ "bifet2007adwin": {
+  "doi": "10.1137/1.9781611972771.42",
+  "title": "Learning from Time-Changing Data with Adaptive Windowing",
+  "year": 2007,
+  "venue": "Proceedings of the 2007 SIAM International Conference on Data Mining",
+  "score": 58.222992
+ },
+ "nishida2007stepd": {
+  "doi": "10.1007/978-3-540-75488-6_27",
+  "title": "Detecting Concept Drift Using Statistical Testing",
+  "year": null,
+  "venue": "Lecture Notes in Computer Science",
+  "score": 63.95292
+ },
+ "page1954ph": {
+  "doi": "10.2307/2333009",
+  "title": "Continuous Inspection Schemes",
+  "year": 1954,
+  "venue": "Biometrika",
+  "score": 61.71675
+ },
+ "frias2015hddm": {
+  "doi": "10.1109/tkde.2014.2345382",
+  "title": "Online and Non-Parametric Drift Detection Methods Based on Hoeffding\u2019s Bounds",
+  "year": 2015,
+  "venue": "IEEE Transactions on Knowledge and Data Engineering",
+  "score": 38.146175
+ },
+ "wang2013ddmoci": {
+  "doi": "10.1109/ijcnn.2013.6706768",
+  "title": "Concept drift detection for online class imbalance learning",
+  "year": 2013,
+  "venue": "The 2013 International Joint Conference on Neural Networks (IJCNN)",
+  "score": 69.644844
+ },
+ "wang2018systematic": {
+  "doi": "10.1109/tnnls.2017.2771290",
+  "title": "A Systematic Study of Online Class Imbalance Learning With Concept Drift",
+  "year": 2018,
+  "venue": "IEEE Transactions on Neural Networks and Learning Systems",
+  "score": 45.124813
+ },
+ "gama2014survey": {
+  "doi": "10.1145/2523813",
+  "title": "A survey on concept drift adaptation",
+  "year": 2014,
+  "venue": "ACM Computing Surveys",
+  "score": 48.35575
+ },
+ "gomes2017arf": {
+  "doi": "10.1109/ijcnn48605.2020.9207188",
+  "title": "CS-ARF: Compressed Adaptive Random Forests for Evolving Data Stream Classification",
+  "year": 2020,
+  "venue": "2020 International Joint Conference on Neural Networks (IJCNN)",
+  "score": 45.47466
+ },
+ "dalpozzolo2015": {
+  "doi": "10.1109/ijcnn.2015.7280527",
+  "title": "Credit card fraud detection and concept-drift adaptation with delayed supervised information",
+  "year": 2015,
+  "venue": "2015 International Joint Conference on Neural Networks (IJCNN)",
+  "score": 67.57237
+ },
+ "dalpozzolo2018": {
+  "doi": "10.1109/tnnls.2017.2736643",
+  "title": "Credit Card Fraud Detection: A Realistic Modeling and a Novel Learning Strategy",
+  "year": 2018,
+  "venue": "IEEE Transactions on Neural Networks and Learning Systems",
+  "score": 50.63178
+ },
+ "lebichot2021": {
+  "doi": "10.1109/dsaa49011.2020.00116",
+  "title": "Incremental learning strategies for credit cards fraud detection: Extended abstract",
+  "year": 2020,
+  "venue": "2020 IEEE 7th International Conference on Data Science and Advanced Analytics (DSAA)",
+  "score": 58.17268
+ },
+ "lebichot2024": {
+  "doi": "10.1016/j.eswa.2024.123445",
+  "title": "Assessment of catastrophic forgetting in continual credit card fraud detection",
+  "year": 2024,
+  "venue": "Expert Systems with Applications",
+  "score": 57.83253
+ },
+ "jesus2022baf": {
+  "doi": "10.52202/068431-2432",
+  "title": "Turning the Tables: Biased, Imbalanced, Dynamic Tabular Datasets for ML Evaluation",
+  "year": 2022,
+  "venue": "Advances in Neural Information Processing Systems 35",
+  "score": 64.04795
+ },
+ "sethi2025prodem": {
+  "doi": "10.1007/978-3-032-06118-8_16",
+  "title": "Proactive Detection of\u00a0Model Degradation in\u00a0Financial Fraud Prediction with\u00a0Delayed Labels",
+  "year": 2025,
+  "venue": "Lecture Notes in Computer Science",
+  "score": 44.155754
+ },
+ "pereira2025": {
+  "doi": "10.1007/978-3-032-06118-8_14",
+  "title": "Evaluating Transfer Learning Methods on\u00a0Real-World Data Streams: A Case Study in\u00a0Financial Fraud Detection",
+  "year": 2025,
+  "venue": "Lecture Notes in Computer Science",
+  "score": 50.23163
+ },
+ "bayram2022": {
+  "doi": "10.1016/j.knosys.2022.108632",
+  "title": "From concept drift to model degradation: An overview on performance-aware drift detectors",
+  "year": 2022,
+  "venue": "Knowledge-Based Systems",
+  "score": 67.61136
+ },
+ "aguiar2023": {
+  "doi": "10.1007/s10994-023-06353-6",
+  "title": "A survey on learning from imbalanced data streams: taxonomy, challenges, empirical study, and reproducible experimental framework",
+  "year": 2023,
+  "venue": "Machine Learning",
+  "score": 75.16382
+ },
+ "souza2020": {
+  "doi": "10.1007/s10618-020-00698-5",
+  "title": "Challenges in benchmarking stream learning algorithms with real-world data",
+  "year": 2020,
+  "venue": "Data Mining and Knowledge Discovery",
+  "score": 41.380764
+ },
+ "kapoor2023": {
+  "doi": "10.1016/j.patter.2023.100804",
+  "title": "Leakage and the reproducibility crisis in machine-learning-based science",
+  "year": 2023,
+  "venue": "Patterns",
+  "score": 44.081245
+ },
+ "demsar2006": {
+  "doi": "10.1021/acs.molpharmaceut.8b01297.s001",
+  "title": "Multiple Machine Learning Comparisons of HIV Cell-based and Reverse Transcriptase Data Sets",
+  "year": null,
+  "venue": "",
+  "score": 32.681763
+ },
+ "montiel2021river": {
+  "doi": "10.1007/978-1-4842-6867-4_3",
+  "title": "Supervised Learning for Streaming Data",
+  "year": 2021,
+  "venue": "Practical Machine Learning for Streaming Data with Python",
+  "score": 38.82977
+ },
+ "paysim2016": {
+  "doi": "10.47191/ijmcr/v14i10.02",
+  "title": "A Machine Learning Framework for Mobile Money Fraud Detection Using Gaussian Na\u00efve Bayes: A Transaction-Level Evaluation on the Synthetic Paysim Dataset",
+  "year": 2026,
+  "venue": "International Journal of Mathematics And Computer Research",
+  "score": 45.831852
+ },
+ "parisi2019continual": {
+  "doi": "10.1016/j.neunet.2019.01.012",
+  "title": "Continual lifelong learning with neural networks: A review",
+  "year": 2019,
+  "venue": "Neural Networks",
+  "score": 42.773674
+ },
+ "breiman2001rf": {
+  "doi": "10.1023/a:1010933404324",
+  "title": "Random Forests",
+  "year": 2001,
+  "venue": "Machine Learning",
+  "score": 53.228218
+ },
+ "pedregosa2011sklearn": {
+  "doi": "10.1007/978-1-4842-5373-1_7",
+  "title": "Scikit-Learn Regression Tuning",
+  "year": 2019,
+  "venue": "Hands-on Scikit-Learn for Machine Learning Applications",
+  "score": 49.4307
+ },
+ "lundberg2017shap": {
+  "doi": "10.1021/acs.jcim.1c01467.s001",
+  "title": "Unified Deep Learning Model for Multitask Reaction Predictions with Explanation",
+  "year": null,
+  "venue": "",
+  "score": 27.394579
+ },
+ "pinto2019samm": {
+  "doi": "10.1002/qre.1831",
+  "title": "Monitoring of Multiple Binary Data Streams using a Hierarchical Model Structure",
+  "year": 2015,
+  "venue": "Quality and Reliability Engineering International",
+  "score": 26.142807
+ }
+}

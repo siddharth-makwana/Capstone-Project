@@ -28,7 +28,7 @@ literature:
 hypotheses:
   - id: H1
     statement: "Gated window z-test (ours) gives fewer false alarms than overall-error and fraud-class streaming detectors at equal or better detection delay"
-    status: active
+    status: partially_supported   # beats all overall-error detectors; tied with HDDM_A-fraud/DDM-fraud; gate (not z) does the work
     priority: high
   - id: H2
     statement: "hour_of_day and dest_* features carry PaySim simulator artifacts; removing them lowers AUC-PR and TRANSFER recall"
@@ -40,7 +40,7 @@ hypotheses:
     priority: high
   - id: H4
     statement: "Replay buffer prevents forgetting: post-retrain recall on original fraud stays within 0.05 of the static model"
-    status: active
+    status: supported   # 0.819-0.824 retrained vs 0.814 static
     priority: medium
   - id: H5
     statement: "Results transfer to real chronological drift on IEEE-CIS"
@@ -51,13 +51,13 @@ experiments:
   proxy_metric: "per-detector: false alarms (no-drift), mean detection delay, miss rate, mean post-onset recall/precision, #retrains; 10 seeds"
   baseline_value: null
   best_value: null
-  total_runs: 5   # H1 grid in progress (720 planned)
+  total_runs: 720   # H1 complete 2026-11-17
   trajectory: []
 
 outer_loop:
-  cycle: 0
-  last_direction: null
-  last_reflection: ""
+  cycle: 1
+  last_direction: deepen
+  last_reflection: "H1 done: class-conditioning is decisive; OURS tied with HDDM_A-fraud, matches daily retraining at 1/17.5 cost; drop gate == full test at daily windows. Next: H1b small windows (where z should matter), then H5 real drift, H3 label delay."
 
 workspace:
   findings: "findings.md"

@@ -1,0 +1,242 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+\newcommand{\ours}{DriftSentry}
+
+\begin{document}
+
+\title{When Should a Fraud Model Retrain? Class-Conditional, Effect-Size-Gated Drift Detection Under Label Delay}
+
+\author{
+\IEEEauthorblockN{Somish Jain}
+\IEEEauthorblockA{\textit{SVKM's NMIMS}\\ Indore, India\\ jainsomish@gmail.com}
+\and
+\IEEEauthorblockN{Siddharth Makwana}
+\IEEEauthorblockA{\textit{SVKM's NMIMS}\\ Indore, India\\ siddharthmakwana4082@gmail.com}
+\and
+\IEEEauthorblockN{Nirmal Kumar Gupta}
+\IEEEauthorblockA{\textit{SVKM's NMIMS}\\ Indore, India\\ \textcolor{red}{TODO: email}}
+}
+
+\maketitle
+
+\begin{abstract}
+Fraud classifiers must be retrained as fraud patterns change, but deciding \emph{when} to retrain is hard: fraud-class recall is estimated from few positives per window, labels arrive late, and transaction volume and class prior shift without any change in fraud behaviour. We compare 18 retraining triggers inside one identical replay-based retraining loop: a window-level two-proportion test on fraud-class recall gated by a minimum effect size, its ablations, six detectors on the overall error stream (DDM, EDDM, ADWIN, Page--Hinkley, HDDM), four minority-class stream detectors (DDM-, ADWIN-, HDDM- and STEPD-style), a label-free score test, and periodic schedules. On 720 bootstrap-resampled PaySim streams with injected new-fraud drift, class-conditional triggers dominate: the gated recall test raises no false alarm in any no-drift stream, detects drift in the onset window in 29 of 30 runs, and matches daily retraining's recall (0.832 vs.\ 0.836, $p=0.12$) with 17.5$\times$ fewer retrains, whereas overall-error detectors raise up to 14 false alarms per 17-day stream because they mistake volume shift for drift. The gated test is statistically tied with an HDDM-based minority-class detector, and its effect-size gate, not its significance test, is what suppresses false alarms. A replay buffer prevents forgetting of earlier fraud patterns. We also audit PaySim and show that balance, timing and recipient features encode simulator artifacts. \textcolor{red}{[IEEE-CIS real-drift and label-delay results pending.]}
+\end{abstract}
+
+\begin{IEEEkeywords}
+concept drift, drift detection, fraud detection, class imbalance, label delay, data streams, continual learning
+\end{IEEEkeywords}
+
+%========================================================================
+\section{Introduction}
+
+Transaction-fraud classifiers decay after deployment because fraudsters adapt and customer behaviour shifts~\cite{gama2014survey,dalpozzolo2015}. Operators respond either by retraining on a calendar schedule or by retraining when a drift detector fires. Calendar retraining wastes compute and validation effort when nothing has changed and still leaves the system exposed between updates; detector-triggered retraining is only as good as the detector, and most performance-aware detectors~\cite{bayram2022} watch the overall error rate, which in fraud is dominated by the legitimate majority class and by false positives.
+
+Two properties of fraud streams make the trigger hard to design. First, the quantity that matters---recall on the rare fraud class---is estimated from a few dozen to a few hundred positives per monitoring window, so naive thresholds on recall fire on sampling noise. Second, fraud labels arrive with a delay of days to months~\cite{dalpozzolo2018,sethi2025prodem,pereira2025}, so any label-based detector reacts late, and label-free monitors must cope with shifts in transaction volume and class prior that are not concept drift.
+
+This paper asks a deliberately practical question: \emph{which trigger should a fraud system use to decide when to retrain?} We study a simple window-level trigger---a one-sided two-proportion test on fraud-class recall that additionally requires a minimum effect size---and compare it, inside an identical replay-based retraining loop, against 15 alternatives: six detectors on the overall error stream~\cite{gama2004ddm,baena2006eddm,bifet2007adwin,page1954ph,frias2015hddm}, four fraud-class (minority) stream detectors in the spirit of DDM-OCI~\cite{wang2013ddmoci} and STEPD~\cite{nishida2007stepd}, a label-free score-distribution test, and periodic schedules.
+
+\textbf{Contributions.}
+\begin{itemize}
+  \item A controlled comparison of 18 retraining triggers inside one identical replay-based retraining loop, on 720 paired, bootstrap-resampled streams, showing that \emph{what} is monitored dominates \emph{how} it is tested: every fraud-class trigger beats every overall-error detector on false alarms and cost.
+  \item A simple, explainable trigger---a windowed two-proportion test on fraud recall with an effect-size gate---that raises no false alarm without drift, detects drift in the onset window, and matches daily retraining's recall with 17.5$\times$ fewer retrains; ablations show the effect-size gate is the component that suppresses false alarms.
+  \item Evidence that replay-based retraining preserves recall on earlier fraud patterns (no catastrophic forgetting) while learning the new one. \textcolor{red}{[Add IEEE-CIS real-drift and label-delay findings when H5/H3 finish.]}
+  \item An open, reproducible benchmark harness (prequential, bootstrap-resampled, label-delay aware) and a leakage/artifact audit of the PaySim simulator showing that commonly used balance, timing and recipient features encode simulator artifacts.
+\end{itemize}
+
+%========================================================================
+\section{Related Work}
+
+\textbf{Performance-aware drift detection.} DDM~\cite{gama2004ddm} and EDDM~\cite{baena2006eddm} monitor the error rate (or inter-error distance) of a classifier with statistical-process-control bounds; ADWIN~\cite{bifet2007adwin} maintains an adaptive window with Hoeffding-style guarantees; Page--Hinkley~\cite{page1954ph} accumulates deviations; HDDM~\cite{frias2015hddm} uses Hoeffding bounds on moving averages. STEPD~\cite{nishida2007stepd} compares recent and overall accuracy with a test of equal proportions---the closest prior statistic to ours. Bayram et al.~\cite{bayram2022} survey this family. All of these monitor the \emph{overall} error by default, which is insensitive to minority-class drift.
+
+\textbf{Drift under class imbalance.} DDM-OCI~\cite{wang2013ddmoci} monitors minority-class recall, and Wang et al.~\cite{wang2018systematic} show that minority-class detectors react quickly but raise many false alarms and miss $p(\mathbf{x}\mid y)$ changes. Aguiar et al.~\cite{aguiar2023} benchmark 24 imbalanced-stream learners and stress standardized, reproducible protocols. We adopt the class-conditional view but test at the \emph{window} level with an explicit effect-size gate, and we measure false alarms directly.
+
+\textbf{Fraud detection under drift and delay.} Dal Pozzolo et al.~\cite{dalpozzolo2015,dalpozzolo2018} model verification latency and alert--feedback interaction on real card data; Lebichot et al.~\cite{lebichot2021,lebichot2024} study incremental strategies and catastrophic forgetting with scheduled updates; SAMM~\cite{pinto2019samm} and PRODEM~\cite{sethi2025prodem} detect degradation before labels arrive but do not adapt. Pereira et al.~\cite{pereira2025} simulate time-dependent shift with realistic label availability. These works use proprietary data; public benchmarks include BAF~\cite{jesus2022baf} and the datasets collected in FDB~\cite{grover2022fdb}. We contribute an end-to-end trigger comparison on public data with label delay.
+
+\textbf{Leakage.} Kapoor and Narayanan~\cite{kapoor2023} document leakage across ML-based science. PaySim~\cite{paysim2016} is widely used yet its balance columns are known to be unusable for fraud detection; we extend that audit to timing and recipient features.
+
+%========================================================================
+\section{Problem Setting}
+
+A stream of transactions $(\mathbf{x}_t, y_t)$, $y_t\in\{0,1\}$, is partitioned into consecutive windows $W_1, W_2, \dots$ (one day on PaySim, one week on IEEE-CIS). A deployed classifier $f$ with threshold $\tau$ scores every transaction of $W_k$ when it arrives (prequential evaluation). Labels of $W_k$ become available at the end of window $W_{k+d}$, where $d\ge 0$ is the label delay. At the end of each window a \emph{trigger} decides whether to retrain $f$; if so, $f$ is replaced by a model trained on a replay buffer $\mathcal{B}$ plus the newest labelled window. The goal is high fraud recall (and precision) over time at low retraining cost and with few false alarms. We distinguish concept drift in $p(y\mid\mathbf{x})$, from shifts in $p(\mathbf{x})$ and in the class prior $p(y)$ that do not require retraining but perturb window-level statistics.
+
+%========================================================================
+\section{Method}
+
+\subsection{Gated class-conditional recall test}
+For window $k$ let $n_k$ be the number of labelled fraud cases and $r_k = \mathrm{TP}_k/n_k$ the recall of the current model. Let $R$ be the last $m$ windows scored by the \emph{same} model version ($m=3$, at least 2 required), with pooled recall $r_{\mathrm{ref}} = \sum_{j\in R}\mathrm{TP}_j/\sum_{j\in R} n_j$ and $n_{\mathrm{ref}} = \sum_{j\in R} n_j$. With pooled proportion $\hat p = (\sum_{j\in R}\mathrm{TP}_j + \mathrm{TP}_k)/(n_{\mathrm{ref}} + n_k)$,
+\begin{equation}
+z_k = \frac{r_{\mathrm{ref}} - r_k}{\sqrt{\hat p(1-\hat p)\left(\frac{1}{n_k} + \frac{1}{n_{\mathrm{ref}}}\right)}} .
+\label{eq:z}
+\end{equation}
+Drift is flagged iff $z_k \ge z_\alpha$ \emph{and} $r_{\mathrm{ref}} - r_k \ge \delta$, with $z_\alpha = 2.33$ (one-sided $\alpha=0.01$) and $\delta = 0.10$. The test assumes binomially distributed true positives within a window and a normal approximation, which holds when $n\hat p$ and $n(1-\hat p)$ exceed $\approx 5$; our windows contain 50--700 fraud cases. Unlike STEPD~\cite{nishida2007stepd}, the test is class-conditional and window-based; unlike DDM-OCI~\cite{wang2013ddmoci}, it compares against a recent same-model reference rather than a running minimum, and the effect-size gate $\delta$ suppresses statistically significant but operationally irrelevant drops in large windows.
+
+\subsection{Replay-based retraining}
+On a trigger, a fresh Random Forest~\cite{breiman2001rf} is trained on $\mathcal{B}\,\cup\,W_{k-d}$, where $\mathcal{B}$ holds all training-period fraud and a sample of training-period legitimate transactions (100k on PaySim, 30k on IEEE-CIS), and the newest labelled window contributes up to 20k legitimate rows and its fraud rows replicated $\times6$ so that the replay buffer does not drown out the new concept. The new model is hot-swapped and the detector state is reset. Every trigger in our comparison uses this \emph{identical} retraining routine, so differences in outcome are due to the trigger alone. Algorithm~\ref{alg:loop} summarizes the loop.
+
+\begin{algorithm}[t]
+\caption{Closed-loop trigger evaluation with label delay $d$}
+\label{alg:loop}
+\begin{algorithmic}[1]
+\State $f \gets f_0$; detector $D$ initialised; pending $\gets \emptyset$
+\For{$k = 1, 2, \dots$}
+  \State score $W_k$ with $f$; record metrics; pending $\gets$ pending $\cup \{W_k\}$
+  \State $L \gets \{W_j \in \text{pending}: j \le k-d,\ W_j \text{ scored by current } f\}$
+  \State fire $\gets D.\textsc{update}(L)$ \Comment{label-free triggers use $W_k$ scores}
+  \If{fire \textbf{and} $W_{k-d}$ is labelled}
+     \State $f \gets \textsc{Retrain}(\mathcal{B} \cup W_{k-d})$; reset $D$
+  \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+%========================================================================
+\section{Experimental Setup}
+
+\subsection{Datasets}\label{sec:data}
+\textbf{PaySim}~\cite{paysim2016} (6.36M mobile-money transactions, 0.13\% fraud, 30 days of hourly steps) is split chronologically 80/20. The base model is trained on the first 80\% (all 3{,}959 fraud, 500k sampled legitimate rows); the held-out 20\% (days 14--30, 1.27M transactions, 4{,}254 fraud) is replayed as 17 daily windows. PaySim injects fraud at a nearly constant rate ($265\pm23$ per day) while legitimate volume ranges from 0 to 574k per day, so the held-out period contains strong prior and volume shift but no new fraud concept. We therefore inject a new fraud pattern from a random onset day $o\sim\mathcal{U}\{18,\dots,24\}$ at magnitude $m\in\{50,100,200\}$ cases/day, drawn per seed from two parameterised families (small-value transfer rings to established recipients; fake-merchant billing to high fan-in payees) whose amount, fan-in and hour ranges are jittered per seed. \emph{No-drift} runs use the same stream without injection.
+
+\textbf{Features and artifact audit.} The deployed model uses amount, transaction type, sender history (count, amount deviation), recipient fan-in and novelty, and hour of day, all computed strictly from past transactions. Table~\ref{tab:audit} audits these and the excluded balance columns: \texttt{amount}$=$\texttt{oldbalanceOrg} alone reaches AUC 0.99 (it holds for 97.8\% of fraud and no legitimate transaction), confirming that the balance columns must be excluded. Hour of day is also a simulator artifact---28.7\% of fraud but only 1.8\% of legitimate transactions occur between 0 and 6\,h because fraud is injected uniformly over the clock---and 54.5\% of fraudulent \texttt{TRANSFER}s go to a recipient that never appears again (1.5\% of legitimate ones). Sender-history features carry no signal (AUC 0.50) because PaySim senders almost never transact twice. These artifacts inflate absolute PaySim scores; our trigger comparison is relative (all triggers share the model and retraining routine), but it motivates the real-data evaluation below.
+
+\textbf{IEEE-CIS}~\cite{ieeecis2019} (590{,}540 card-not-present e-commerce transactions, 3.5\% fraud, 26 weeks) provides genuine, unlabelled-onset drift. We use the transaction table, label-encode categorical fields on the training period, drop V-columns with $>25\%$ missingness in training (205 features remain), train the base model on weeks 0--7 and replay weeks 8--25 as 18 weekly windows. The threshold is set on week 7 to give recall $\approx0.6$ and then frozen. For tractability on 205 features the Random Forest uses 100 trees; replay keeps all training fraud and 30k legitimate rows.
+
+\subsection{Triggers compared}
+\emph{Ours}: the gated test (\textsc{Ours}); its ablations without the effect-size gate (\textsc{Ours-z-only}) and without the significance test (\textsc{Drop-only}, a fixed 10-point rule). \emph{Overall-error detectors} fed the per-transaction 0/1 error of the deployed model: DDM, EDDM, HDDM$_A$, HDDM$_W$, ADWIN and Page--Hinkley, using River~0.21~\cite{montiel2021river} defaults. \emph{Fraud-class detectors} fed the miss indicator of fraud transactions only: DDM-fraud (a DDM-OCI-style minority detector), ADWIN-fraud, HDDM$_A$-fraud and STEPD-fraud (recent 30 vs.\ older, $\alpha=0.003$). \emph{Label-free}: a two-sample Kolmogorov--Smirnov test between the model-score distribution of the current window and of the first two windows after (re)training ($\alpha=0.01$, 5{,}000-score subsamples). \emph{Schedules}: retrain every 1, 3 or 7 windows, and never (static).
+
+\subsection{Protocol and metrics}
+Every run replays the stream prequentially: each window is scored by the model active when it arrives, and only then may the trigger fire. To obtain variance estimates, each window is bootstrap-resampled (with replacement) per seed; seeds also fix the injected pattern, onset and rows, so all triggers see \emph{identical} streams (paired design). PaySim uses 10 seeds $\times$ \{no drift, $m=50,100,200$\}; IEEE-CIS uses 5 seeds. Label delay $d\in\{0,1,2,3\}$ windows is studied separately (Section~\ref{sec:delay}).
+
+We report: \emph{false alarms} (alarms in no-drift runs, and alarms before onset); \emph{detection delay} (windows from onset to the first alarm; alarm in the onset window $=0$); \emph{miss rate} (no alarm within 3 windows of onset); mean \emph{post-onset recall} and precision of the deployed model; recall on the \emph{original} (non-injected) fraud as a forgetting check; the number of \emph{retrains} as a cost; and on IEEE-CIS the mean weekly AUC-PR. Paired differences against \textsc{Ours} are tested with the Wilcoxon signed-rank test, and all triggers are ranked with the Friedman test and Nemenyi critical difference~\cite{demsar2006} on a cost-aware utility, post-onset recall minus 0.02 per retrain (one retrain valued at two recall points; conclusions are unchanged for 0.01--0.05).
+
+%========================================================================
+\section{Results}
+\subsection{PaySim artifact audit}
+\begin{table}[t]
+\caption{Univariate AUC-ROC on the PaySim held-out period. Removed columns encode simulator artifacts; hour of day and recipient features are partly artifacts; sender-history features carry no signal.}
+\label{tab:audit}
+\centering\footnotesize
+\begin{tabular}{lcc}
+\toprule
+Feature & Used & AUC \\
+\midrule
+\texttt{amount} $=$ \texttt{oldbalanceOrg} & removed & 0.988 \\
+\texttt{oldbalanceOrg} & removed & 0.819 \\
+\texttt{amount} & yes & 0.801 \\
+type \texttt{TRANSFER} & yes & 0.707 \\
+\texttt{newbalanceOrig} & removed & 0.701 \\
+\texttt{hour\_of\_day} & yes & 0.682 \\
+\texttt{oldbalanceDest} & removed & 0.628 \\
+\texttt{dest\_fanin\_count} & yes & 0.614 \\
+\texttt{dest\_is\_new} & yes & 0.599 \\
+\texttt{amount\_deviation\_ratio} & yes & 0.501 \\
+\texttt{orig\_txn\_count} & yes & 0.500 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The base model reaches AUC-PR 0.462 on the PaySim held-out period (recall 0.815 at precision 0.172, threshold 0.7), far below the 0.71 obtained when the balance columns are included. Table~\ref{tab:audit} explains why that higher figure is not meaningful, and also flags two retained features whose signal is partly artificial (Section~\ref{sec:data}). Absolute PaySim scores should therefore not be compared with real-data results; all trigger comparisons below are relative, with the model and retraining routine held fixed.
+
+\subsection{Trigger comparison on PaySim (no label delay)}
+
+\begin{table}[t]
+\caption{Trigger comparison on PaySim, $d=0$: 10 seeds $\times$ 3 drift magnitudes (30 drift runs) and 10 no-drift runs per trigger. FA: false alarms per 17-day no-drift run. Delay in windows (days). Recall: mean $\pm$ s.d.\ over drift runs of the post-onset mean recall.}
+\label{tab:h1}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+& Trigger & FA$\downarrow$ & Delay$\downarrow$ & Miss$\downarrow$ & Recall$\uparrow$ & Retrains$\downarrow$ \\
+\midrule
+\multirow{3}{*}{\rotatebox{90}{\scriptsize gated}}
+& \textbf{Ours} & \textbf{0.0} & \textbf{0.00} & 0.03 & 0.832$\pm$0.030 & \textbf{0.97} \\
+& Drop-only & 0.0 & 0.00 & 0.03 & 0.832$\pm$0.030 & 0.97 \\
+& Ours-z-only & 0.7 & 0.00 & 0.10 & 0.813$\pm$0.079 & 1.30 \\
+\midrule
+\multirow{4}{*}{\rotatebox{90}{\scriptsize fraud-class}}
+& HDDM$_A$-fraud & 0.0 & 0.17 & 0.00 & 0.834$\pm$0.017 & 1.03 \\
+& DDM-fraud & 0.5 & 0.23 & 0.03 & 0.832$\pm$0.022 & 1.93 \\
+& ADWIN-fraud & 0.0 & 0.77 & 0.00 & 0.821$\pm$0.026 & 1.00 \\
+& STEPD-fraud & 2.5 & 0.21 & 0.07 & 0.822$\pm$0.051 & 3.60 \\
+\midrule
+\multirow{6}{*}{\rotatebox{90}{\scriptsize overall error}}
+& EDDM & 14.1 & 0.67 & 0.10 & 0.817$\pm$0.046 & 15.37 \\
+& Page--Hinkley & 5.7 & 1.33 & 0.00 & 0.795$\pm$0.030 & 5.83 \\
+& DDM & 8.1 & 1.43 & 0.17 & 0.783$\pm$0.077 & 8.17 \\
+& ADWIN & 4.9 & 1.87 & 0.13 & 0.781$\pm$0.037 & 4.73 \\
+& HDDM$_A$ & 1.1 & 4.00 & 0.57 & 0.721$\pm$0.034 & 2.10 \\
+& HDDM$_W$ & 1.5 & 7.93 & 1.00 & 0.587$\pm$0.095 & 2.40 \\
+\midrule
+& KS-scores (no labels) & 5.0 & 1.10 & 0.00 & 0.799$\pm$0.033 & 5.00 \\
+\midrule
+\multirow{4}{*}{\rotatebox{90}{\scriptsize schedule}}
+& Every window & 17.0 & 0.00 & 0.00 & 0.836$\pm$0.012 & 17.00 \\
+& Every 3 & 5.0 & 0.90 & 0.00 & 0.806$\pm$0.032 & 5.00 \\
+& Every 7 & 2.0 & 3.60 & 0.60 & 0.717$\pm$0.077 & 2.00 \\
+& Static & 0.0 & -- & 1.00 & 0.579$\pm$0.092 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/pareto_recall_retrains.pdf}
+\caption{Post-onset recall versus retraining cost on PaySim ($d=0$, 30 drift runs per trigger). Hollow markers raised at least one false alarm per no-drift run on average. Fraud-class triggers (ours and the -fraud detectors) sit in the top-left: daily retraining reaches the same recall at 17$\times$ the cost, and overall-error detectors pay more for less.}
+\label{fig:pareto}
+\end{figure}
+
+\textbf{Class-conditional monitoring is the decisive design choice.} Table~\ref{tab:h1} and Fig.~\ref{fig:pareto} summarize 720 runs. Every fraud-class trigger dominates every overall-error detector. Overall-error detectors raise 1.1--14.1 false alarms per 17-day stream \emph{without} any injected drift, and do so in every one of the 10 no-drift runs; they therefore retrain 2--15 times per run, yet they recover less recall (0.59--0.82), either because they fire late (ADWIN, Page--Hinkley, DDM: 1.3--1.9 windows) or because they miss the drift entirely (HDDM$_A$/HDDM$_W$: 57\%/100\% misses). The mechanism is the PaySim stream itself: at 4--60\% precision, the overall error stream consists mostly of false positives whose rate follows legitimate traffic volume, which collapses after day 16. A change in $p(y)$ and $p(\mathbf{x})$ is thus read as drift, whereas recall on the fraud class is invariant to legitimate volume.
+
+\textbf{The gated test is in the top group, tied with the best minority-class detector.} \textsc{Ours} raised no false alarm in any no-drift run, flagged the drift in the onset window in 29 of 30 runs (the single miss occurred at the smallest magnitude, $m=50$), and retrained 0.97 times per run on average. HDDM$_A$-fraud is statistically indistinguishable (recall 0.834 vs.\ 0.832, Wilcoxon $p=0.35$; delay 0.17 windows; no false alarms), as is DDM-fraud ($p=0.10$), which, however, raised false alarms in 2 of 10 no-drift runs. STEPD-fraud fired in every no-drift run (2.5 alarms per run), consistent with the false-alarm behaviour of minority-class detectors reported in~\cite{wang2018systematic}. A Friedman test on the cost-aware utility rejects equal performance ($\chi^2=428.5$, $p<10^{-79}$); the Nemenyi critical difference (4.81) places \textsc{Ours}, Drop-only, HDDM$_A$-fraud, DDM-fraud, ADWIN-fraud, Ours-z-only and STEPD-fraud in one top group (Fig.~\ref{fig:cd}).
+
+\textbf{Retraining every window buys no measurable recall.} Daily retraining reaches 0.836 recall versus 0.832 for \textsc{Ours} (difference not significant, $p=0.12$) at 17.5$\times$ the number of retrains; retraining every third window loses 0.027 recall ($p=10^{-4}$) at 5$\times$ the cost, and weekly retraining misses 60\% of drifts within three windows. Fig.~\ref{fig:timeline} shows one run: \textsc{Ours} and daily retraining recover in the window after onset, DDM recovers six windows later, and the static model stays near 0.45.
+
+\textbf{The effect-size gate, not the significance test, suppresses false alarms.} Drop-only (a bare 10-point rule) produced exactly the same alarms as \textsc{Ours} in all 40 scenarios, while removing the gate (Ours-z-only) produced false alarms in 6 of 10 no-drift runs and raised the miss rate to 10\%, because a false retrain resets the reference and delays the next test. With 37--700 fraud cases per daily window, a 3--5-point recall fluctuation is statistically significant yet operationally irrelevant. We expect the significance test to matter only when windows contain few fraud cases (e.g.\ hourly windows or low-volume merchants); we leave that regime to future work rather than claim it.
+
+\textbf{Replay prevents forgetting.} After retraining, recall on the \emph{original} (non-injected) fraud is 0.819--0.824 for every retrained trigger, versus 0.814 for the static model on the same windows: the replay buffer preserves old fraud patterns while the new pattern is learned ; the static model detects 0\% of the injected pattern, versus 85\% after retraining with \textsc{Ours} and 88\% with daily retraining.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/timeline_seed.pdf}
+\caption{One PaySim run ($m=200$, onset at day 19, red line). Crosses mark retrains. Ours and daily retraining recover in the next window; DDM on the overall error recovers six windows later; the static model does not recover.}
+\label{fig:timeline}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/cd_ranks.pdf}
+\caption{Mean Friedman ranks of all triggers on the cost-aware utility (post-onset recall $-$ 0.02 per retrain) over 30 paired drift scenarios. Triggers whose rank lies within the shaded band (Nemenyi CD $=4.81$, $\alpha=0.05$) are not significantly different from the best.}
+\label{fig:cd}
+\end{figure}
+
+\subsection{Real drift on IEEE-CIS}
+\textcolor{red}{PENDING (H5): experiment pre-registered and implemented, not yet run.}
+
+\subsection{Label delay}\label{sec:delay}
+\textcolor{red}{PENDING (H3): experiment pre-registered and implemented, not yet run.}
+
+%========================================================================
+\section{Discussion and Limitations}
+\textbf{What practitioners should take away.} The choice that matters is \emph{what} is monitored: fraud-class performance rather than overall error. Among class-conditional triggers, a simple windowed recall test with an effect-size gate is as good as the best streaming minority-class detector, is easy to explain to fraud analysts (``recall fell by at least 10 points and the fall is statistically significant''), and needs about one retrain per real drift event instead of one per window.
+
+\textbf{Limitations.} (i) The PaySim drift is injected in feature space from two parameterised families; although onset, magnitude and pattern parameters vary per seed and no trigger was tuned on these runs, real fraud evolves less abruptly. (ii) PaySim's absolute scores are inflated by simulator artifacts (Table~\ref{tab:audit}); our claims are relative. (iii) All PaySim results assume labels arrive at window end; Section~\ref{sec:delay} relaxes this. (iv) Default River parameters were used for the baseline detectors; tuning them per stream might reduce their false alarms, but such tuning requires labelled drift events that are rarely available in production. (v) The 10-point gate and $z_\alpha=2.33$ were fixed before the experiments and not tuned; their sensitivity, and the regime of small windows in which the significance test should matter, remain to be characterized. (vi) We use a single model family (Random Forest).
+
+\section{Conclusion}
+Deciding when to retrain a fraud model is mostly a question of what to monitor. Monitoring fraud-class recall rather than overall error removes the false alarms caused by shifting transaction volume and class prior; adding a minimum-effect-size gate to a windowed recall test yields a trigger that is as accurate as daily retraining at a seventeenth of the cost and as good as the best minority-class streaming detector. Remaining work, pre-registered and implemented in the released harness, evaluates the triggers on the real drift of IEEE-CIS and under label delays of one to three windows.
+
+\section*{Reproducibility}
+Code, seeds and scripts that regenerate every table and figure are released at \textcolor{red}{TODO: repository URL}. All experiments ran on a 10-core CPU laptop (no GPU).
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs_crossref,refs_manual}
+
+\end{document}

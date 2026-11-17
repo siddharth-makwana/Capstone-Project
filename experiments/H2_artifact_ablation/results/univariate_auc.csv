@@ -1,0 +1,17 @@
+feature,kind,auc_roc
+amount==oldbalanceOrg,removed,0.9876586741889986
+oldbalanceOrg,removed,0.8190852409967639
+amount,kept,0.8005470032144637
+type_TRANSFER,kept,0.7073655451914813
+newbalanceOrig,removed,0.7008534158949995
+hour_of_day,kept,0.6822807661739754
+type_PAYMENT,kept,0.6728113887421447
+oldbalanceDest,removed,0.6282751175300417
+dest_fanin_count,kept,0.6138778649343007
+type_CASH_IN,kept,0.6113497126006292
+dest_is_new,kept,0.5988008169630759
+type_CASH_OUT,kept,0.5803622257090367
+newbalanceDest,removed,0.5349651040588224
+type_DEBIT,kept,0.5035666695577441
+amount_deviation_ratio,kept,0.5009279246187929
+orig_txn_count,kept,0.5001287622979819

@@ -31,3 +31,19 @@
   Git protocol commits NOT made: waiting for the user's OK to commit.
 - Paper v2 skeleton: paper/v2/main.tex (IEEEtran), verified bibliography (22 entries via CrossRef/doi.org,
   8 manual with sources noted). Compiles with tectonic; results sections pending.
+
+## 2026-11-17 00:20 — Paused at user's request
+- Stopped all experiment processes. H1: 44/720 runs saved (results consistent: summary == window files).
+- Bug found and fixed: summary rows had two schemas (no-drift rows lacked delay/missed), which broke the
+  appended CSV. src/stream_runner.py now always writes delay/missed; existing 44 rows repaired
+  (backup: h1_summary.broken_backup.csv).
+- run_pipeline.sh now starts/resumes H1 itself, then H2 → H5 → H3. Resume with: bash experiments/run_pipeline.sh
+
+## 2026-11-17 13:15 — H1 complete (720/720) — outer loop cycle 1
+- Results: experiments/H1_detector_comparison/analysis.md. Headline: fraud-class triggers dominate
+  overall-error detectors; OURS = 0 FA, delay 0, recall 0.832 with 0.97 retrains vs daily retraining
+  0.836 (p=0.12) with 17 retrains; tied with HDDM_A-fraud (p=0.35). DROP-only == OURS everywhere.
+- Prediction 2 refuted (HDDM_A-fraud/ADWIN-fraud also have 0 FA). H4 (no forgetting) supported.
+- Direction: DEEPEN — H1b (smaller windows: where does the z-test start to matter?), then H5, H3.
+- Paper v2 updated with Results (Tables audit + H1, 3 figures), abstract, discussion, conclusion.
+  H5/H3 subsections marked PENDING in red. 6 pages, compiles.
