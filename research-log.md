@@ -47,3 +47,24 @@
 - Direction: DEEPEN — H1b (smaller windows: where does the z-test start to matter?), then H5, H3.
 - Paper v2 updated with Results (Tables audit + H1, 3 figures), abstract, discussion, conclusion.
   H5/H3 subsections marked PENDING in red. 6 pages, compiles.
+
+## 2026-11-17 14:00 — Pipeline started (H2 → H5 → H3), H1b pre-registered
+- Smoke test of IEEE-CIS runner caught a bug: Periodic-2/-4 (H5 schedules) were missing from the
+  trigger registry → added. All 13 H5 triggers then ran (~6–80 s per run).
+- Side effect: H1's run.py defaulted to *all* registry triggers, so the pipeline's H1 resume step started
+  80 unregistered PaySim runs (Periodic-2/-4). Stopped after 26; those rows moved to
+  results/exploratory_periodic2_4_*.csv (EXPLORATORY, not part of H1). h1_summary/h1_windows verified
+  identical to the committed versions and restored byte-for-byte. run.py now pins the 18 H1 triggers.
+- H1b protocol written (experiments/H1b_small_windows/protocol.md) before any H1b result; runner gained
+  window_hours (default 24 verified to reproduce H1 runs exactly). H1b queued after the pipeline.
+
+## 2026-11-17 14:20 — H2 complete; H1b smoke test surprise
+- H2: removing hour_of_day cuts AUC-PR 0.462 → 0.185 (−60%); removing dest_* cuts TRANSFER recall
+  1.0 → 0.697. Both confirmatory predictions met (analysis: experiments/H2_artifact_ablation/analysis.md).
+- H1b smoke test (EXPLORATORY, seed 0, 6 h windows, no drift): OURS raised 15 false alarms (15 retrains).
+  Likely mechanism: recall depends on hour of day (H2), so sub-daily windows compare night vs day.
+  Contradicts H1b prediction 2 in advance of the grid; grid will run unchanged as pre-registered.
+  Practical lesson candidate: windows must span the seasonal cycle, or use a seasonally matched reference.
+- An earlier smoke test appeared hung (main thread in read()); a faulthandler dump showed it was
+  training in worker threads — slow under CPU contention, not deadlocked.
+- H5 (IEEE-CIS) grid running.

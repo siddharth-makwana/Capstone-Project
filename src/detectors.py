@@ -168,7 +168,9 @@ def registry(seed=0):
         "STEPD-fraud": lambda: STEPD(),
         "KS-scores": lambda: ScoreKS(seed=seed),
         "Periodic-1": lambda: Periodic(1),
+        "Periodic-2": lambda: Periodic(2),          # IEEE-CIS (weekly windows)
         "Periodic-3": lambda: Periodic(3),
+        "Periodic-4": lambda: Periodic(4),          # IEEE-CIS (weekly windows)
         "Periodic-7": lambda: Periodic(7),
         "Static": lambda: Never(),
     }

@@ -19,6 +19,10 @@ import stream_runner as S  # noqa: E402
 from detectors import registry  # noqa: E402
 
 RES = os.path.join(os.path.dirname(__file__), "..", "results")
+H1_TRIGGERS = ["OURS", "OURS-z-only", "DROP-only", "DDM", "EDDM", "HDDM_A", "HDDM_W", "ADWIN", "PageHinkley",
+               "DDM-fraud", "ADWIN-fraud", "HDDM_A-fraud", "STEPD-fraud", "KS-scores",
+               "Periodic-1", "Periodic-3", "Periodic-7", "Static"]
+assert all(t in registry() for t in H1_TRIGGERS)
 
 
 def job(args):
@@ -36,7 +40,8 @@ def main():
     ap.add_argument("--label-delay", type=int, nargs="+", default=[0])
     ap.add_argument("--seeds", type=int, default=10)
     ap.add_argument("--magnitudes", type=int, nargs="+", default=[0, 50, 100, 200])
-    ap.add_argument("--detectors", nargs="+", default=list(registry().keys()))
+    # the 18 triggers pre-registered in protocol.md (not registry(), which also holds IEEE-CIS schedules)
+    ap.add_argument("--detectors", nargs="+", default=H1_TRIGGERS)
     ap.add_argument("--out", default="h1")
     ap.add_argument("--procs", type=int, default=5)
     a = ap.parse_args()

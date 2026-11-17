@@ -34,8 +34,12 @@ REPLAY_LEGIT = 100_000   # replay buffer legit rows (all train fraud always kept
 _STATE = {}
 
 
-def init_worker(n_jobs=2):
+def init_worker(n_jobs=2, window_hours=24):
+    """window_hours=24 -> one window per PaySim day (H1/H3). H1b uses 6 and 2."""
     _STATE["test"] = PD.test_stream()
+    if window_hours != 24:
+        _STATE["test"]["window_id"] = (_STATE["test"]["step"] // window_hours).astype(int)
+    _STATE["window_hours"] = window_hours
     _STATE["base"] = PD.load_base_model()
     _STATE["replay"] = PD.load_replay()
     _STATE["n_jobs"] = n_jobs
@@ -163,7 +167,8 @@ def _summarise(df, alarms, detector, seed, magnitude, onset, label_delay, retrai
         s["false_alarms"] = sum(a < onset for a in alarms)
         hits = [a for a in alarms if a >= onset]
         s["delay"] = (hits[0] - onset) if hits else np.nan
-        s["missed"] = (not hits) or (hits[0] - onset > 3)
+        max_delay = 72 // _STATE.get("window_hours", 24)    # 72 h; = 3 windows for daily windows
+        s["missed"] = (not hits) or (hits[0] - onset > max_delay)
         post = df[df.window_id >= onset]
     s["recall_post"] = post.recall.mean()
     s["precision_post"] = post.precision.mean()
