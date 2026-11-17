@@ -11,6 +11,75 @@ const STAGE_LABELS = {
   drift2: 'Stage 3 — Another new scam: fake-merchant billing',
 }
 
+const PATTERN_NAMES = {
+  real: 'Known fraud (PaySim)',
+  small_transfer_ring: 'Small-value transfer ring',
+  fake_merchant_billing: 'Fake-merchant billing',
+}
+const pct = (v) => (v === null || v === undefined ? '—' : `${Math.round(v * 100)}%`)
+
+function RetrainPipeline({ status, retrainEvents }) {
+  if (!status) return null
+  const buf = status.retrain_buffer || { total: 0, legit: 0, known_fraud: 0, new_pattern_fraud: 0, new_patterns: {} }
+  const last = retrainEvents.length ? retrainEvents[retrainEvents.length - 1] : null
+  const newScamActive = status.active_patterns && status.active_patterns.length > 0
+  const steps = [
+    {
+      title: '1. New scam in stream',
+      on: newScamActive,
+      body: newScamActive ? status.active_patterns.join(' + ') : 'Not yet — stage 1 is known fraud only',
+    },
+    {
+      title: '2. Labelled rows → retrain buffer',
+      on: buf.new_pattern_fraud > 0,
+      body: (
+        <>
+          {buf.total}/{status.retrain_buffer_capacity} rows ·{' '}
+          <strong>{buf.new_pattern_fraud} new-scam fraud</strong>
+          {Object.entries(buf.new_patterns).filter(([, n]) => n > 0).map(([p, n]) => (
+            <div key={p} className="pipe-sub">{PATTERN_NAMES[p] || p}: {n}</div>
+          ))}
+          <div className="pipe-sub">Known fraud: {buf.known_fraud} · Legit: {buf.legit}</div>
+        </>
+      ),
+    },
+    {
+      title: '3. Drift alert (z-test)',
+      on: status.drift_alerts > 0,
+      body: status.drift_alerts > 0 ? `${status.drift_alerts} alert(s) — recall dropped significantly` : 'Waiting for a significant recall drop',
+    },
+    {
+      title: '4. Retrain',
+      on: status.retraining || !!last,
+      active: status.retraining,
+      body: status.retraining
+        ? 'Training on replay + buffer...'
+        : last
+          ? `${last.training_mix ? last.training_mix.new_pattern_fraud : '?'} new-scam rows ×${last.training_mix ? last.training_mix.new_fraud_oversample + 1 : '?'} + ${last.training_mix ? last.training_mix.replay_rows.toLocaleString() : '?'} replay rows`
+          : 'Not triggered yet',
+    },
+    {
+      title: '5. Swap + validate',
+      on: !!last && last.status === 'validated',
+      body: last
+        ? last.status === 'validated'
+          ? <>Recall {fmt(last.recall_before)} → <strong>{fmt(last.recall_after)}</strong></>
+          : `Swapped in ${last.version}, validating...`
+        : '—',
+    },
+  ]
+  return (
+    <div className="retrain-pipeline">
+      {steps.map((st, i) => (
+        <div key={i} className={`pipe-step ${st.on ? 'on' : ''} ${st.active ? 'active' : ''}`}>
+          <div className="pipe-title">{st.title}</div>
+          <div className="pipe-body">{st.body}</div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 const fmt = (v, digits = 2) => (v === null || v === undefined ? '—' : Number(v).toFixed(digits))
 
 export default function LiveStream() {
@@ -136,6 +205,9 @@ export default function LiveStream() {
         </div>
       )}
 
+      <h3 style={{ marginBottom: 8 }}>Where new fraud goes: detection → retraining</h3>
+      <RetrainPipeline status={status} retrainEvents={retrainEvents} />
+
       <div className="chart-wrap" style={{ marginTop: 16 }}>
         <canvas ref={canvasRef}></canvas>
       </div>
@@ -157,9 +229,17 @@ export default function LiveStream() {
                   {tx.true_label && (
                     <span className={`live-feed-truth ${tx.predicted_label ? 'caught' : 'missed'}`}>
                       {tx.predicted_label ? '(true fraud — caught)' : '(true fraud — MISSED)'}
-                      {tx.pattern && tx.pattern !== 'real' ? ' · new scam' : ''}
                     </span>
                   )}
+                  {tx.true_label && tx.pattern && tx.pattern !== 'real' && (
+                    <span className="live-feed-newscam">NEW SCAM: {PATTERN_NAMES[tx.pattern] || tx.pattern}</span>
+                  )}
+                  {tx.true_label && tx.pattern && tx.pattern !== 'real' && (() => {
+                    const used = retrainEvents.find((ev) => ev.rows_seq_from && tx.seq >= ev.rows_seq_from && tx.seq <= ev.rows_seq_to)
+                    return used
+                      ? <span className="live-feed-retrain used">→ used in retrain #{used.id}</span>
+                      : <span className="live-feed-retrain">→ in retrain buffer</span>
+                  })()}
                 </div>
                 {tx.predicted_label && tx.reasons && tx.reasons.length > 0 && (
                   <ul className="live-feed-reasons">
@@ -180,6 +260,32 @@ export default function LiveStream() {
               <div>Recall: {fmt(ev.recall_before)} → <strong>{fmt(ev.recall_after)}</strong></div>
               <div>Precision: {fmt(ev.precision_before)} → {fmt(ev.precision_after)}</div>
               <div>Retrain time: {fmt(ev.elapsed_sec, 1)}s · {ev.training_rows.toLocaleString()} rows</div>
+              {ev.drift_window_patterns && Object.keys(ev.drift_window_patterns).length > 0 && (
+                <div className="ev-block">
+                  <div className="ev-block-title">Missed in drift window {ev.trained_on_window}:</div>
+                  {Object.entries(ev.drift_window_patterns).map(([p, d]) => (
+                    <div key={p}>{PATTERN_NAMES[p] || p}: caught {d.caught}/{d.n} ({pct(d.recall)})</div>
+                  ))}
+                </div>
+              )}
+              {ev.training_mix && (
+                <div className="ev-block">
+                  <div className="ev-block-title">Fed into retraining (txns #{ev.rows_seq_from}–#{ev.rows_seq_to}):</div>
+                  {Object.entries(ev.training_mix.new_patterns).filter(([, n]) => n > 0).map(([p, n]) => (
+                    <div key={p}><strong>{PATTERN_NAMES[p] || p}: {n} fraud rows</strong> (×{ev.training_mix.new_fraud_oversample + 1} oversampled)</div>
+                  ))}
+                  <div>Known fraud: {ev.training_mix.known_fraud} · Legit: {ev.training_mix.legit}</div>
+                  <div>+ {ev.training_mix.replay_rows.toLocaleString()} replay rows (original training data)</div>
+                </div>
+              )}
+              {ev.pattern_recall && (
+                <div className="ev-block">
+                  <div className="ev-block-title">Catch rate per fraud type, old → new model (window {ev.tested_on_window}):</div>
+                  {Object.entries(ev.pattern_recall).map(([p, d]) => (
+                    <div key={p}>{PATTERN_NAMES[p] || p}: {pct(d.before)} → <strong>{pct(d.after)}</strong> <span className="muted">(n={d.n})</span></div>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
         </div>

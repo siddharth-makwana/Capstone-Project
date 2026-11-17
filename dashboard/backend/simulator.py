@@ -142,8 +142,40 @@ def _writer():
 threading.Thread(target=_writer, daemon=True).start()
 
 
+# ---------------------------------------------------------------- retrain-buffer bookkeeping
+def _buffer_mix(rows):
+    """What the retrain buffer holds: legit rows, known (real PaySim) fraud, and fraud from each
+    NEW scam pattern. Shown live on the dashboard so you can see new scams entering retraining."""
+    mix = {"total": len(rows), "legit": 0, "known_fraud": 0,
+           "new_patterns": {p: 0 for p in scam_patterns.PATTERNS}}
+    for r in rows:
+        if not r["isFraud"]:
+            mix["legit"] += 1
+        elif r.get("source", "real") == "real":
+            mix["known_fraud"] += 1
+        else:
+            mix["new_patterns"][r["source"]] = mix["new_patterns"].get(r["source"], 0) + 1
+    mix["new_pattern_fraud"] = sum(mix["new_patterns"].values())
+    return mix
+
+
+def _pattern_recall(win, pred_index):
+    """Per-fraud-source catch rate in a window. pred_index 1 = live model, 2 = old (shadow) model."""
+    out = {}
+    for row in win:
+        if not row[0]:
+            continue
+        src = row[3]
+        d = out.setdefault(src, {"n": 0, "caught": 0})
+        d["n"] += 1
+        d["caught"] += int(bool(row[pred_index]))
+    for d in out.values():
+        d["recall"] = d["caught"] / d["n"] if d["n"] else None
+    return out
+
+
 # ---------------------------------------------------------------- retraining
-def _retrain(run_id, recent_rows, reason, window_seq, old_model):
+def _retrain(run_id, recent_rows, reason, window_seq, old_model, drift_patterns=None, seq_range=None):
     STATE["retraining"] = True
     t0 = time.time()
     try:
@@ -164,6 +196,14 @@ def _retrain(run_id, recent_rows, reason, window_seq, old_model):
             "recall_before": None, "recall_after": None,
             "precision_before": None, "precision_after": None,
             "status": "validating",
+            # Proof that the new scam went into retraining: what the buffer held, how the new
+            # fraud was oversampled, and which transactions (by feed #) were used.
+            "training_mix": {**_buffer_mix(recent_rows), "replay_rows": int(len(ms.REPLAY_DF)),
+                             "new_fraud_oversample": drift.NEW_FRAUD_OVERSAMPLE},
+            "drift_window_patterns": drift_patterns or {},
+            "rows_seq_from": seq_range[0] if seq_range else None,
+            "rows_seq_to": seq_range[1] if seq_range else None,
+            "pattern_recall": None,
             "_old_model": old_model,
         }
         STATE["retrain_events"].append(event)
@@ -214,13 +254,18 @@ def _rates(pairs):
 
 def _close_window():
     win = STATE["window"]
-    tp, n_fraud, recall, precision = _rates([(t, p) for t, p, _ in win])
+    tp, n_fraud, recall, precision = _rates([(t, p) for t, p, _, _ in win])
     STATE["window_seq"] += 1
     seq, stage = STATE["window_seq"], _current_stage()
 
     ev = STATE["pending_eval"]
     if ev is not None and ev["version"] == STATE["window_version"]:
-        _, _, r_old, p_old = _rates([(t, o) for t, _, o in win])
+        _, _, r_old, p_old = _rates([(t, o) for t, _, o, _ in win])
+        before, after = _pattern_recall(win, 2), _pattern_recall(win, 1)
+        ev["pattern_recall"] = {
+            src: {"n": after[src]["n"], "before": before[src]["recall"], "after": after[src]["recall"]}
+            for src in after
+        }
         ev.update({"tested_on_window": seq, "recall_before": r_old, "precision_before": p_old,
                    "recall_after": recall, "precision_after": precision, "status": "validated"})
         ev.pop("_old_model", None)
@@ -243,9 +288,12 @@ def _close_window():
     already_adapted = STATE["window_version"] != ms.get_version()
     if d["drift_detected"] and not STATE["retraining"] and not already_adapted:
         reason = f"recall dropped to {recall:.2f} (reference {d['reference_recall']:.2f}, z={d['z']:.1f})"
+        recent = list(STATE["recent"])
+        gen = STATE["transactions_generated"]
         threading.Thread(
             target=_retrain,
-            args=(STATE["run_id"], list(STATE["recent"]), reason, seq, STATE["window_model"]),
+            args=(STATE["run_id"], recent, reason, seq, STATE["window_model"],
+                  _pattern_recall(win, 1), (gen - len(recent) + 1, gen)),
             daemon=True,
         ).start()
 
@@ -276,7 +324,7 @@ def _loop(run_id):
         for i, row in enumerate(batch.itertuples(index=False)):
             label = int(row.isFraud)
             flagged = bool(preds[i])
-            STATE["window"].append((label, flagged, bool(shadow[i]) if shadow is not None else None))
+            STATE["window"].append((label, flagged, bool(shadow[i]) if shadow is not None else None, row.source))
             STATE["transactions_generated"] += 1
             feed_rows.append({
                 "seq": STATE["transactions_generated"], "stage": stage, "transaction_type": row.txn_type,
@@ -285,7 +333,7 @@ def _loop(run_id):
                 "pattern": row.source,
                 "reasons": _flagged_reasons(contrib[i], X.iloc[i], row.txn_type) if flagged else [],
             })
-        STATE["recent"].extend(batch[ms.FINAL_FEATURES + ["isFraud"]].to_dict("records"))
+        STATE["recent"].extend(batch[ms.FINAL_FEATURES + ["isFraud", "source"]].to_dict("records"))
         STATE["recent"] = STATE["recent"][-RECENT_BUFFER:]
         STATE["recent_feed"] = (STATE["recent_feed"] + feed_rows)[-50:]
 
@@ -351,6 +399,9 @@ def status():
         } if last else None,
         "model_version": ms.get_version(),
         "replay_buffer_ready": True,
+        "retrain_buffer": _buffer_mix(STATE["recent"]),
+        "retrain_buffer_capacity": RECENT_BUFFER,
+        "drift_alerts": sum(1 for w in STATE["windows"] if w["drift_detected"]),
     }
 
 
