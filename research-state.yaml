@@ -42,6 +42,10 @@ hypotheses:
     statement: "Replay buffer prevents forgetting: post-retrain recall on original fraud stays within 0.05 of the static model"
     status: supported   # 0.819-0.824 retrained vs 0.814 static
     priority: medium
+  - id: H6
+    statement: "A variant of the gated trigger (anchored ref / CUSUM / periodic floor / persistent small gate) reaches >=50% of weekly retraining's IEEE-CIS gain with <=1/3 retrains while keeping PaySim performance"
+    status: refuted   # no variant passes; anchoring safe but small (+25%, n.s.); floor creates post-retrain blind spot (12/12 misses)
+    priority: high
   - id: H5
     statement: "Results transfer to real chronological drift on IEEE-CIS"
     status: partially_refuted   # gated trigger fires 1.4x/18wk, recovers 19% of weekly retraining's gain; best gain/retrain
@@ -57,7 +61,7 @@ experiments:
 outer_loop:
   cycle: 1
   last_direction: broaden
-  last_reflection: "H5: drift type decides the trigger. Abrupt (PaySim) -> gated trigger ideal; gradual real (IEEE-CIS) -> gate too conservative, weekly retraining wins in total, gated wins per retrain; label delay erodes all. Next: H3 (PaySim delay), H1b (small windows)."
+  last_reflection: "H6 refuted: under gradual drift retrain frequency dominates timing; anchoring is safe but small; periodic floors create a post-retrain blind spot. Next candidates: H7 retrain on last N labelled windows (more learning per retrain); fix the blind spot (no re-anchoring on scheduled retrains)."
 
 workspace:
   findings: "findings.md"

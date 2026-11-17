@@ -39,6 +39,15 @@ and how do detection and recovery degrade under realistic label delay?
   recalibrate threshold after retrain.
 - H1b smoke test: 6 h windows → 15 false alarms/no-drift run (diurnal recall cycle), pending full grid.
 
+## Update 2026-11-17 (cycle 3 — after H6)
+- **H6 refuted: none of the four gradual-drift fixes passes.** Anchored reference and CUSUM keep PaySim
+  perfect but lift IEEE-CIS gain only to +0.0105 (vs +0.0084, n.s.); target was +0.0225.
+- **Under gradual drift, how often you retrain dominates when.** IEEE gain tracks retrain count across all
+  triggers; smart triggers are only modestly more efficient per retrain than a schedule.
+- **Post-retrain blind spot**: a retrain resets the gate's reference; drift starting in the next 2 windows is
+  invisible. HYBRID-7 missed 12/12 drifts that began 1–2 days after a scheduled retrain, 0/18 otherwise.
+- Next lever: what each retrain learns (e.g. last N labelled windows), not trigger timing.
+
 ## Patterns and insights
 - Mechanism for the overall-error failure: at 4–60% precision, the error stream is mostly false
   positives whose count scales with legit volume; volume collapses after day 16, so the error *rate*

@@ -93,3 +93,15 @@
   Unit check on synthetic series: OURS & PERSIST miss a -2pp/window decline; ANCH & CUSUM catch it; all
   catch an abrupt drop (PERSIST one window late). Smoke tests: OURS reproduces H1 (PaySim) and H5 (IEEE) exactly;
   all four variants run on both datasets. Run script: experiments/H6_gradual_drift_fixes/code/run.sh.
+
+## 2026-11-17 16:45 — H6 complete (220 runs): all four variants FAIL the locked criteria
+- experiments/H6_gradual_drift_fixes/analysis.md. ANCH/CUSUM pass PaySim, fail IEEE (+0.0105 < 0.0225).
+  HYBRID fails both (PaySim miss 40%); PERSIST fails both.
+- Mechanism confirmed for HYBRID misses: floor retrain 1-2 windows before onset in 12/12 misses, 0/18 hits.
+- Direction: PIVOT the gradual-drift question from trigger timing to retrain content (H7 candidate).
+
+## 2026-11-17 — H6 added to paper v2
+- New subsection "Can the trigger be fixed for gradual drift?" (Sec. VI-E): Table IV (pre-registered criteria,
+  none passes), Fig. 5 (IEEE gain vs retrains: all triggers lie near the schedule curve), post-retrain blind spot.
+- Abstract rewritten to 234 words (was 307); contributions, discussion and conclusion amended (floor must not
+  reset the gate's reference). Paper is 8 pages; remaining red items: PaySim H3 placeholder, repo URL.
