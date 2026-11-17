@@ -71,6 +71,7 @@ def run(detector, seed, label_delay=0, bootstrap=True):
                     fired = det.update_window(x[2], x[3], x[4]) or fired
         pending = [x for x in pending if x[0] > w - label_delay]
         retrained = False
+        floor = fired and getattr(det, "last_was_floor", False)   # HYBRID scheduled retrain, not an alarm
         if fired and (w - label_delay) in history:
             t0 = time.time()
             model = _retrain(history[w - label_delay], seed)
@@ -79,14 +80,15 @@ def run(detector, seed, label_delay=0, bootstrap=True):
             det = reg[detector]()
             retrained = True
         tp = int((pred & (y == 1)).sum())
-        rows.append({"week": w, "n": len(y), "n_fraud": int(y.sum()), "alarm": fired, "retrained": retrained,
+        rows.append({"week": w, "n": len(y), "n_fraud": int(y.sum()), "alarm": fired and not floor,
+                     "floor": floor, "retrained": retrained,
                      "recall": tp / max(y.sum(), 1), "precision": tp / max(pred.sum(), 1),
                      "auc_pr": average_precision_score(y, p),
                      "static_auc_pr": average_precision_score(y, ps),
                      "static_recall": int(((ps >= thr) & (y == 1)).sum()) / max(y.sum(), 1)})
     df = pd.DataFrame(rows)
     s = {"detector": detector, "seed": seed, "label_delay": label_delay,
-         "n_retrains": int(df.retrained.sum()), "n_alarms": int(df.alarm.sum()),
+         "n_retrains": int(df.retrained.sum()), "n_alarms": int(df.alarm.sum()), "n_floor": int(df.floor.sum()),
          "auc_pr": df.auc_pr.mean(), "recall": df.recall.mean(), "precision": df.precision.mean(),
          "static_auc_pr": df.static_auc_pr.mean(), "static_recall": df.static_recall.mean(),
          "retrain_sec_mean": float(np.mean(secs)) if secs else np.nan}

@@ -98,6 +98,7 @@ def run(detector, seed, magnitude=0, onset=None, label_delay=0, bootstrap=True,
     pending = []                       # (window, model_id, err_all, err_fraud, scores) awaiting labels
     history = {}                       # window -> transactions (for retraining once labelled)
     rows, alarms, retrain_secs = [], [], []
+    n_floor = 0
 
     for w in windows:
         idx = _STATE["idx"][w]
@@ -136,8 +137,11 @@ def run(detector, seed, magnitude=0, onset=None, label_delay=0, bootstrap=True,
         pending = [x for x in pending if x[0] > w - label_delay]
 
         retrained = False
+        floor = fired and getattr(det, "last_was_floor", False)   # HYBRID scheduled retrain, not an alarm
         if fired:
-            alarms.append(w)
+            if not floor:
+                alarms.append(w)
+            n_floor += floor
             labelled_df = history.get(w - label_delay)
             if labelled_df is not None:            # no labels yet -> can't retrain
                 t0 = time.time()
@@ -146,11 +150,14 @@ def run(detector, seed, magnitude=0, onset=None, label_delay=0, bootstrap=True,
                 model_id += 1
                 det = reg[detector]()
                 retrained = True
-        rows.append({"window_id": w, "model_id": model_id, "alarm": fired, "retrained": retrained,
+        rows.append({"window_id": w, "model_id": model_id, "alarm": fired and not floor, "floor": floor,
+                     "retrained": retrained,
                      **m, **{f"static_{k}": v for k, v in ms.items()}})
 
     df = pd.DataFrame(rows)
-    return _summarise(df, alarms, detector, seed, magnitude, onset, label_delay, retrain_secs, pattern), df
+    s = _summarise(df, alarms, detector, seed, magnitude, onset, label_delay, retrain_secs, pattern)
+    s["n_floor"] = n_floor
+    return s, df
 
 
 def _summarise(df, alarms, detector, seed, magnitude, onset, label_delay, retrain_secs, pattern):

@@ -29,14 +29,17 @@ if __name__ == "__main__":
     ap.add_argument("--seeds", type=int, default=5)
     ap.add_argument("--delays", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--procs", type=int, default=5)
+    ap.add_argument("--triggers", nargs="+", default=TRIGGERS)   # H6 passes its own variants
+    ap.add_argument("--out", default="h5")
+    ap.add_argument("--res-dir", default=RES)
     a = ap.parse_args()
-    os.makedirs(RES, exist_ok=True)
-    sp, wp = os.path.join(RES, "h5_summary.csv"), os.path.join(RES, "h5_weeks.csv.gz")
+    os.makedirs(a.res_dir, exist_ok=True)
+    sp, wp = os.path.join(a.res_dir, f"{a.out}_summary.csv"), os.path.join(a.res_dir, f"{a.out}_weeks.csv.gz")
     done = set()
     if os.path.exists(sp):
         p = pd.read_csv(sp)
         done = set(zip(p.detector, p.seed, p.label_delay))
-    jobs = [(t, s, d) for d in a.delays for s in range(a.seeds) for t in TRIGGERS if (t, s, d) not in done]
+    jobs = [(t, s, d) for d in a.delays for s in range(a.seeds) for t in a.triggers if (t, s, d) not in done]
     jobs.sort(key=lambda j: not j[0].startswith("Periodic"))
     print(f"{len(jobs)} runs", flush=True)
     with Pool(a.procs, initializer=R.init_worker, initargs=(2,)) as pool:

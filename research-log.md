@@ -82,3 +82,14 @@
   Remaining red: PaySim H3 placeholder, repo URL.
 - Direction: BROADEN — H3 (PaySim delay) and H1b (small windows) next; consider a "gated + periodic
   floor" hybrid trigger as a new hypothesis (H6) given the abrupt/gradual split.
+
+## 2026-11-17 — H6 built (gradual-drift fixes), not yet run
+- Diagnosis: OURS's rolling reference sinks with a slow decline ("boiling frog"); anchored reference shows
+  6 weeks with >=10pp drop on IEEE-CIS static recall vs 3 with the rolling one.
+- Protocol locked: experiments/H6_gradual_drift_fixes/protocol.md — ANCH (anchored ref), CUSUM-recall,
+  HYBRID-k (OURS + periodic floor; k=7 PaySim, k=4 IEEE), PERSIST (5pp x 2 consecutive windows); pass criteria
+  fixed in advance for both datasets.
+- Implemented in src/detectors.py; runners now count HYBRID floor retrains separately (n_floor, column floor).
+  Unit check on synthetic series: OURS & PERSIST miss a -2pp/window decline; ANCH & CUSUM catch it; all
+  catch an abrupt drop (PERSIST one window late). Smoke tests: OURS reproduces H1 (PaySim) and H5 (IEEE) exactly;
+  all four variants run on both datasets. Run script: experiments/H6_gradual_drift_fixes/code/run.sh.

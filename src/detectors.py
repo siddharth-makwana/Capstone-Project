@@ -50,6 +50,97 @@ class GatedRecallZTest(Detector):
         return flag
 
 
+def _z_drop(ref_tp, ref_n, tp, n):
+    """One-sided two-proportion z of (reference recall - current recall), and the drop itself."""
+    r_ref, r = ref_tp / ref_n, tp / n
+    p = (ref_tp + tp) / (ref_n + n)
+    se = math.sqrt(p * (1 - p) * (1 / n + 1 / ref_n))
+    return ((r_ref - r) / se if se > 0 else 0.0), r_ref - r
+
+
+# ---------------------------------------------------------------- H6: gradual-drift variants
+class AnchoredGated(Detector):
+    """H6 ANCH: like OURS, but the reference is the pooled recall of the first `anchor` windows
+    scored by the current model, frozen until the next retrain (the detector is re-created then)."""
+
+    def __init__(self, z=2.33, min_drop=0.10, anchor=2, name="ANCH"):
+        self.z, self.min_drop, self.anchor, self.name = z, min_drop, anchor, name
+        self.ref = []                       # (tp, n) of the anchor windows
+
+    def update_window(self, err_all, err_fraud, scores):
+        n = len(err_fraud)
+        tp = int(n - err_fraud.sum())
+        if len(self.ref) < self.anchor:
+            if n > 0:
+                self.ref.append((tp, n))
+            return False
+        if n == 0:
+            return False
+        z, drop = _z_drop(sum(h[0] for h in self.ref), sum(h[1] for h in self.ref), tp, n)
+        return drop >= self.min_drop and z >= self.z
+
+
+class RecallCUSUM(Detector):
+    """H6 CUSUM-recall: one-sided CUSUM on the shortfall of window recall below an anchored
+    reference: S = max(0, S + (r_ref - r) - kappa); fire when S >= h."""
+
+    def __init__(self, kappa=0.025, h=0.15, anchor=2, name="CUSUM-recall"):
+        self.kappa, self.h, self.anchor, self.name = kappa, h, anchor, name
+        self.ref = []
+        self.S = 0.0
+
+    def update_window(self, err_all, err_fraud, scores):
+        n = len(err_fraud)
+        if n == 0:
+            return False
+        r = (n - err_fraud.sum()) / n
+        if len(self.ref) < self.anchor:
+            self.ref.append((n - err_fraud.sum(), n))
+            return False
+        r_ref = sum(h[0] for h in self.ref) / sum(h[1] for h in self.ref)
+        self.S = max(0.0, self.S + (r_ref - r) - self.kappa)
+        return self.S >= self.h
+
+
+class HybridFloor(Detector):
+    """H6 HYBRID-k: OURS, plus a retrain once `floor` labelled windows have passed since the last
+    retrain. `floor_fires` counts floor retrains so they can be reported apart from gate alarms."""
+
+    def __init__(self, floor, name=None):
+        self.gate = GatedRecallZTest()
+        self.floor, self.k = floor, 0
+        self.name = name or f"HYBRID-{floor}"
+        self.last_was_floor = False
+
+    def update_window(self, err_all, err_fraud, scores):
+        self.k += 1
+        gate = self.gate.update_window(err_all, err_fraud, scores)
+        self.last_was_floor = (not gate) and self.k >= self.floor
+        return gate or self.last_was_floor
+
+
+class PersistentGate(Detector):
+    """H6 PERSIST: rolling reference as OURS, smaller gate (drop >= 0.05, z >= 1.645) that must hold
+    in `persist` consecutive windows."""
+
+    def __init__(self, z=1.645, min_drop=0.05, ref_windows=3, min_ref=2, persist=2, name="PERSIST"):
+        self.z, self.min_drop, self.ref_windows, self.min_ref = z, min_drop, ref_windows, min_ref
+        self.persist, self.name = persist, name
+        self.history, self.streak = [], 0
+
+    def update_window(self, err_all, err_fraud, scores):
+        n = len(err_fraud)
+        tp = int(n - err_fraud.sum())
+        ref = [h for h in self.history[-self.ref_windows:] if h[1] > 0]
+        hit = False
+        if n > 0 and len(ref) >= self.min_ref:
+            z, drop = _z_drop(sum(h[0] for h in ref), sum(h[1] for h in ref), tp, n)
+            hit = drop >= self.min_drop and z >= self.z
+        self.streak = self.streak + 1 if hit else 0
+        self.history.append((tp, n))
+        return self.streak >= self.persist
+
+
 # ---------------------------------------------------------------- river, per-instance
 class RiverStream(Detector):
     """Wraps a river detector fed one 0/1 error per instance."""
@@ -173,4 +264,10 @@ def registry(seed=0):
         "Periodic-4": lambda: Periodic(4),          # IEEE-CIS (weekly windows)
         "Periodic-7": lambda: Periodic(7),
         "Static": lambda: Never(),
+        # H6 gradual-drift variants (protocol: experiments/H6_gradual_drift_fixes/protocol.md)
+        "ANCH": lambda: AnchoredGated(),
+        "CUSUM-recall": lambda: RecallCUSUM(),
+        "HYBRID-7": lambda: HybridFloor(7),          # PaySim (daily windows)
+        "HYBRID-4": lambda: HybridFloor(4),          # IEEE-CIS (weekly windows)
+        "PERSIST": lambda: PersistentGate(),
     }
