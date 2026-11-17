@@ -1,0 +1,34 @@
+Tue Nov 17 13:43:34 IST 2026 H1 detector grid start/resume
+80 runs to do (720 already done)
+  20/80
+/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/multiprocessing/resource_tracker.py:216: UserWarning: resource_tracker: There appear to be 14 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '
+Tue Nov 17 13:55:29 IST 2026 H1 finished
+Tue Nov 17 13:55:29 IST 2026 H2 ablation start
+{'variant': 'full', 'n_features': 11, 'auc_pr': 0.4617942275474813, 'recall@0.7': 0.814527503526093, 'precision@0.7': 0.17182386194584945, 'auc_pr_TRANSFER': 0.5754864601143138, 'recall@0.7_TRANSFER': 1.0, 'auc_pr_CASH_OUT': 0.5211398744863361, 'recall@0.7_CASH_OUT': 0.6290550070521862}
+{'variant': 'minus_hour', 'n_features': 10, 'auc_pr': 0.18545614516931738, 'recall@0.7': 0.7242595204513399, 'precision@0.7': 0.17108112610361487, 'auc_pr_TRANSFER': 0.2268169349774612, 'recall@0.7_TRANSFER': 1.0, 'auc_pr_CASH_OUT': 0.42090091702939714, 'recall@0.7_CASH_OUT': 0.44851904090267986}
+{'variant': 'minus_dest', 'n_features': 9, 'auc_pr': 0.35744684074109, 'recall@0.7': 0.6610249177244946, 'precision@0.7': 0.06655306257691944, 'auc_pr_TRANSFER': 0.25015953738421737, 'recall@0.7_TRANSFER': 0.6972261401034321, 'auc_pr_CASH_OUT': 0.44823342171442804, 'recall@0.7_CASH_OUT': 0.6248236953455572}
+{'variant': 'minus_hour_dest', 'n_features': 8, 'auc_pr': 0.2566928150373653, 'recall@0.7': 0.5061118946873531, 'precision@0.7': 0.04200565798458687, 'auc_pr_TRANSFER': 0.04404859775000915, 'recall@0.7_TRANSFER': 0.5665256229431124, 'auc_pr_CASH_OUT': 0.42119761918048193, 'recall@0.7_CASH_OUT': 0.44569816643159377}
+Tue Nov 17 13:58:11 IST 2026 H2 done (exit 0)
+Tue Nov 17 13:58:11 IST 2026 H5 IEEE-CIS start
+195 runs
+  10/195
+  20/195
+  30/195
+  40/195
+  50/195
+  60/195
+  70/195
+  80/195
+  90/195
+  100/195
+  110/195
+  120/195
+  130/195
+  140/195
+  150/195
+  160/195
+  170/195
+  180/195
+  190/195
+  195/195

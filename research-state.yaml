@@ -44,7 +44,7 @@ hypotheses:
     priority: medium
   - id: H5
     statement: "Results transfer to real chronological drift on IEEE-CIS"
-    status: pending
+    status: partially_refuted   # gated trigger fires 1.4x/18wk, recovers 19% of weekly retraining's gain; best gain/retrain
     priority: high
 
 experiments:
@@ -56,8 +56,8 @@ experiments:
 
 outer_loop:
   cycle: 1
-  last_direction: deepen
-  last_reflection: "H1 done: class-conditioning is decisive; OURS tied with HDDM_A-fraud, matches daily retraining at 1/17.5 cost; drop gate == full test at daily windows. Next: H1b small windows (where z should matter), then H5 real drift, H3 label delay."
+  last_direction: broaden
+  last_reflection: "H5: drift type decides the trigger. Abrupt (PaySim) -> gated trigger ideal; gradual real (IEEE-CIS) -> gate too conservative, weekly retraining wins in total, gated wins per retrain; label delay erodes all. Next: H3 (PaySim delay), H1b (small windows)."
 
 workspace:
   findings: "findings.md"

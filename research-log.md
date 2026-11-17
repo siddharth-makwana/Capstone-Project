@@ -68,3 +68,17 @@
 - An earlier smoke test appeared hung (main thread in read()); a faulthandler dump showed it was
   training in worker threads — slow under CPU contention, not deadlocked.
 - H5 (IEEE-CIS) grid running.
+
+## 2026-11-17 15:00 — H5 complete, all runs stopped (user pause)
+- H5 IEEE-CIS grid finished: 195/195 runs (13 triggers x 5 seeds x d in {0,1,2}), no duplicates. Not yet analysed or committed.
+- Pipeline stopped before H3; H1b waiter stopped. Next session: analyse H5, then run H3 and H1b.
+
+## 2026-11-17 — H5 analysed and written into the paper (outer loop cycle 2)
+- experiments/H5_ieee_cis_real_drift/analysis.md. Predictions: (1) weakly supported (p=0.078),
+  (2) refuted (OURS recovers 19% of Periodic-1's gain), (3) refuted (no false-alarm storms on IEEE-CIS),
+  (4) refuted (periodic loses most under delay; all converge to static).
+- Paper v2: new IEEE-CIS results subsection (Table III, Fig. 4), label-delay subsection (IEEE-CIS),
+  H2 ablation in the audit, rewritten abstract/contributions/discussion/conclusion. 7 pages, compiles.
+  Remaining red: PaySim H3 placeholder, repo URL.
+- Direction: BROADEN — H3 (PaySim delay) and H1b (small windows) next; consider a "gated + periodic
+  floor" hybrid trigger as a new hypothesis (H6) given the abrupt/gradual split.

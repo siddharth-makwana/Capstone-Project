@@ -1,0 +1,1 @@
+static weekly AUC-PR slope=-0.00513/week p=0.078 first4=0.522 last4=0.455
