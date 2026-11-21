@@ -134,3 +134,5 @@
 - Paper v2: red PaySim H3 placeholder replaced in Sec. Label delay; limitation (iii) and conclusion updated. 8 pages.
 - Pipeline stopped after H3 at the user's request; H1b not run (0 rows saved). Run later with
   `caffeinate -i .venv-research/bin/python experiments/H1b_small_windows/code/run.py --procs 5`.
+- 2026-11-22: H7 added to paper v2 (new Sec. "Changing what each retrain learns", Table V; abstract 248 words,
+  contributions, discussion, conclusion amended). 9 pages: only the last 3 references spill onto page 9.
