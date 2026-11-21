@@ -68,3 +68,10 @@ and how do detection and recovery degrade under realistic label delay?
 - H5: does the ranking hold on IEEE-CIS real drift (no injected onset)?
 - H3: how much does label delay (1–3 days) cost each trigger?
 - H2: how much of PaySim's absolute performance comes from the hour/dest artifacts?
+
+## Update 2026-11-22 (cycle 4 — after H7)
+- **H7 passes at N = all**: retraining OURS on every labelled window (not just the newest) lifts IEEE-CIS gain
+  +0.008 → +0.026 at ~2 retrains (beats Periodic-4 N=1, +0.018 at 4 retrains, p = 0.001) and keeps PaySim within
+  the bar (recall 0.825 vs 0.822 — thin).
+- Retrain content matters as much as timing; but weekly retraining improves too (+0.068), so frequency still wins.
+- Larger N lowers recall at the frozen threshold (calibration shift) while AUC-PR rises → re-calibrate threshold.

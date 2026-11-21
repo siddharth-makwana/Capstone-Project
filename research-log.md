@@ -120,3 +120,10 @@
   Smoke tests run on both datasets (single seed, not interpreted). Resume-key bug in the H7 script found and
   fixed before any run (key now includes train_windows; self-tested).
 - experiments/run_remaining.sh runs H7 -> H3 -> H1b. Not started: laptop on battery (58%).
+
+## 2026-11-22 02:20 — H7 complete (450 runs): PASSES at N = all
+- experiments/H7_multiwindow_retraining/analysis.md. OURS + every labelled window: IEEE gain +0.0255 (≥0.0225)
+  at 2.0 retrains; PaySim 0 FA, delay 0, miss 0.033, recall 0.825 (bar 0.822, thin). N = 2 / 4 fail IEEE.
+- Periodic-1 also gains (+0.045 → +0.068), so frequency still dominates; prediction 3 refuted.
+- Caveat: recall at the frozen threshold falls with N (calibration shift) while AUC-PR rises.
+- H3 (810 runs) started automatically at 02:21; H1b queued after it.
