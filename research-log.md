@@ -127,3 +127,10 @@
 - Periodic-1 also gains (+0.045 → +0.068), so frequency still dominates; prediction 3 refuted.
 - Caveat: recall at the frozen threshold falls with N (calibration shift) while AUC-PR rises.
 - H3 (810 runs) started automatically at 02:21; H1b queued after it.
+
+## 2026-11-22 03:50 — H3 complete (810 runs); H1b deferred
+- experiments/H3_label_delay/analysis.md. All three predictions confirmed: OURS detects exactly d days after onset,
+  recall falls −0.041/day (0.842 → 0.719); gap to Periodic-1 stays ≤ 0.003; OURS keeps 1 retrain vs 14–17.
+- Paper v2: red PaySim H3 placeholder replaced in Sec. Label delay; limitation (iii) and conclusion updated. 8 pages.
+- Pipeline stopped after H3 at the user's request; H1b not run (0 rows saved). Run later with
+  `caffeinate -i .venv-research/bin/python experiments/H1b_small_windows/code/run.py --procs 5`.

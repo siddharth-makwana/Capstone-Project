@@ -75,3 +75,5 @@ and how do detection and recovery degrade under realistic label delay?
   the bar (recall 0.825 vs 0.822 — thin).
 - Retrain content matters as much as timing; but weekly retraining improves too (+0.068), so frequency still wins.
 - Larger N lowers recall at the frozen threshold (calibration shift) while AUC-PR rises → re-calibrate threshold.
+- **H3 (PaySim label delay) confirmed**: abrupt-drift recall falls ~0.04 per day of delay for every trigger; ranking
+  unchanged; OURS ≈ daily retraining at every d with 1 retrain. Label-free KS gains nothing (retrain needs labels).
