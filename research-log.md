@@ -111,3 +111,12 @@
 - Verified: stored injected rows reproduce H1 static recall on injected fraud in all 270 drift windows.
 - Found and fixed: paper said 205 IEEE-CIS features; actual model input is 203 (205 counted isFraud/week).
 - Noted: seed draw gave 8 transfer-ring vs 2 fake-merchant patterns — state in paper.
+
+## 2026-11-21 — H7 built (multi-window retraining); H3/H1b ready; paper note
+- Paper: stated the 8:2 transfer-ring vs fake-merchant imbalance across seeds (datasets + limitation (i)).
+- H7 protocol locked (experiments/H7_multiwindow_retraining/protocol.md): retrain on the last N labelled windows,
+  N in {2, 4, all}; OURS / Periodic-4|7 / Periodic-1; IEEE d in {0,2}, PaySim d=0; same pass bar as H6.
+- Runners: train_windows option (default 1 reproduces H5 and H1 runs exactly — checked on OURS and Periodic-4).
+  Smoke tests run on both datasets (single seed, not interpreted). Resume-key bug in the H7 script found and
+  fixed before any run (key now includes train_windows; self-tested).
+- experiments/run_remaining.sh runs H7 -> H3 -> H1b. Not started: laptop on battery (58%).

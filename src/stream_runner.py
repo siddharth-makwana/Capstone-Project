@@ -52,12 +52,15 @@ def _retrain(labelled_window, seed, replay_legit=REPLAY_LEGIT, oversample=NEW_FR
     if replay_legit < (replay["isFraud"] == 0).sum():
         replay = pd.concat([replay[replay.isFraud == 1],
                             replay[replay.isFraud == 0].sample(n=replay_legit, random_state=seed)])
-    win = labelled_window
-    fraud = win[win.isFraud == 1]
-    legit = win[win.isFraud == 0]
-    legit = legit.sample(n=min(RETRAIN_LEGIT, len(legit)), random_state=seed)
-    parts = [replay[FEATURES + ["isFraud"]], fraud[FEATURES + ["isFraud"]], legit[FEATURES + ["isFraud"]]]
-    parts += [fraud[FEATURES + ["isFraud"]]] * oversample
+    wins = labelled_window if isinstance(labelled_window, list) else [labelled_window]
+    parts, frauds = [replay[FEATURES + ["isFraud"]]], []
+    for win in wins:                                # H7: one or more labelled windows, each as one window
+        fraud = win[win.isFraud == 1]
+        legit = win[win.isFraud == 0]
+        legit = legit.sample(n=min(RETRAIN_LEGIT, len(legit)), random_state=seed)
+        parts += [fraud[FEATURES + ["isFraud"]], legit[FEATURES + ["isFraud"]]]
+        frauds.append(fraud[FEATURES + ["isFraud"]])
+    parts += frauds * oversample
     data = pd.concat(parts, ignore_index=True)
     m = RandomForestClassifier(n_estimators=N_TREES, min_samples_leaf=LEAF, max_features="sqrt",
                                class_weight="balanced", n_jobs=_STATE["n_jobs"], random_state=seed)
@@ -83,7 +86,8 @@ def _metrics(y, p, inj):
 
 
 def run(detector, seed, magnitude=0, onset=None, label_delay=0, bootstrap=True,
-        replay_legit=REPLAY_LEGIT, oversample=NEW_FRAUD_OVERSAMPLE, pattern=None):
+        replay_legit=REPLAY_LEGIT, oversample=NEW_FRAUD_OVERSAMPLE, pattern=None, train_windows=1):
+    """train_windows: retrain on the last N labelled windows (H7); 0 = every labelled window so far."""
     """One closed-loop run. magnitude=0 -> no injected drift. Returns (summary, per-window df)."""
     test, base, windows = _STATE["test"], _STATE["base"], _STATE["windows"]
     rng = np.random.default_rng(seed)
@@ -123,8 +127,9 @@ def run(detector, seed, magnitude=0, onset=None, label_delay=0, bootstrap=True,
         err_fraud = (~pred[y == 1]).astype(np.int8)
         pending.append((w, model_id, err_all, err_fraud, p))
         history[w] = win
-        for old in [k for k in history if k < w - label_delay]:
-            del history[old]                       # only the newest labelled window is needed
+        if train_windows:                          # keep only the labelled windows a retrain can use
+            for old in [k for k in history if k < w - label_delay - (train_windows - 1)]:
+                del history[old]
 
         # ---- trigger
         if isinstance(det, (D.Periodic, D.Never, D.ScoreKS)):
@@ -145,7 +150,10 @@ def run(detector, seed, magnitude=0, onset=None, label_delay=0, bootstrap=True,
             labelled_df = history.get(w - label_delay)
             if labelled_df is not None:            # no labels yet -> can't retrain
                 t0 = time.time()
-                model = _retrain(labelled_df, seed, replay_legit, oversample)
+                usable = [history[k] for k in sorted(history) if k <= w - label_delay]
+                if train_windows:
+                    usable = usable[-train_windows:]
+                model = _retrain(usable if len(usable) > 1 else labelled_df, seed, replay_legit, oversample)
                 retrain_secs.append(time.time() - t0)
                 model_id += 1
                 det = reg[detector]()

@@ -32,16 +32,20 @@ def init_worker(n_jobs=2):
 
 def _retrain(win, seed):
     feats = _S["feats"]
-    fraud, legit = win[win.isFraud == 1], win[win.isFraud == 0]
-    legit = legit.sample(n=min(RETRAIN_LEGIT, len(legit)), random_state=seed)
-    data = pd.concat([_S["replay"][feats + ["isFraud"]], legit[feats + ["isFraud"]]]
-                     + [fraud[feats + ["isFraud"]]] * (1 + OVERSAMPLE), ignore_index=True)
+    wins = win if isinstance(win, list) else [win]          # H7: one or more labelled windows
+    legits, frauds = [], []
+    for w_ in wins:
+        fraud, legit = w_[w_.isFraud == 1], w_[w_.isFraud == 0]
+        legits.append(legit.sample(n=min(RETRAIN_LEGIT, len(legit)), random_state=seed)[feats + ["isFraud"]])
+        frauds.append(fraud[feats + ["isFraud"]])
+    data = pd.concat([_S["replay"][feats + ["isFraud"]]] + legits + frauds * (1 + OVERSAMPLE), ignore_index=True)
     m = RandomForestClassifier(n_estimators=ID.N_TREES, min_samples_leaf=ID.LEAF, max_features="sqrt",
                                class_weight="balanced", n_jobs=_S["n_jobs"], random_state=seed)
     return m.fit(data[feats], data.isFraud)
 
 
-def run(detector, seed, label_delay=0, bootstrap=True):
+def run(detector, seed, label_delay=0, bootstrap=True, train_windows=1):
+    """train_windows: retrain on the last N labelled weeks (H7); 0 = every labelled week so far."""
     st, feats, thr = _S["stream"], _S["feats"], _S["thr"]
     reg = D.registry(seed)
     det = reg[detector]()
@@ -60,8 +64,9 @@ def run(detector, seed, label_delay=0, bootstrap=True):
         err_fraud = (~pred[y == 1]).astype(np.int8)
         pending.append((w, model_id, err_all, err_fraud, p))
         history[w] = win
-        for k in [k for k in history if k < w - label_delay]:
-            del history[k]
+        if train_windows:
+            for k in [k for k in history if k < w - label_delay - (train_windows - 1)]:
+                del history[k]
         if isinstance(det, (D.Periodic, D.Never, D.ScoreKS)):
             fired = det.update_window(err_all, err_fraud, p)
         else:
@@ -74,7 +79,10 @@ def run(detector, seed, label_delay=0, bootstrap=True):
         floor = fired and getattr(det, "last_was_floor", False)   # HYBRID scheduled retrain, not an alarm
         if fired and (w - label_delay) in history:
             t0 = time.time()
-            model = _retrain(history[w - label_delay], seed)
+            usable = [history[k] for k in sorted(history) if k <= w - label_delay]
+            if train_windows:
+                usable = usable[-train_windows:]
+            model = _retrain(usable if len(usable) > 1 else history[w - label_delay], seed)
             secs.append(time.time() - t0)
             model_id += 1
             det = reg[detector]()
