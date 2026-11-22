@@ -77,3 +77,10 @@ and how do detection and recovery degrade under realistic label delay?
 - Larger N lowers recall at the frozen threshold (calibration shift) while AUC-PR rises → re-calibrate threshold.
 - **H3 (PaySim label delay) confirmed**: abrupt-drift recall falls ~0.04 per day of delay for every trigger; ranking
   unchanged; OURS ≈ daily retraining at every d with 1 retrain. Label-free KS gains nothing (retrain needs labels).
+- **H1b (small windows)**: windows must span the daily cycle. Sub-daily windows make every recall trigger fire on
+  time-of-day recall swings (OURS 15–19 FA/stream); the z-test only matters at ~20 positives/window.
+  Candidate follow-up: seasonally matched reference (same hours of previous days).
+- **H8 (3-day retraining, IEEE-CIS) confirmed**: retraining every 3 days beats ~weekly (+0.012 AUC-PR, p<0.001)
+  but with diminishing returns (1.39x the gain for 2x the retrains), and only with fresh labels: at 6 days of label
+  delay the edge is +0.002, at 15 days it reverses (N=1). Training on every labelled window (+0.035) is a larger
+  lever than retraining more often.

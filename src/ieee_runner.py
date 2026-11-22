@@ -18,8 +18,16 @@ RETRAIN_LEGIT = 20_000
 _S = {}
 
 
-def init_worker(n_jobs=2):
+def init_worker(n_jobs=2, window_days=7):
+    """window_days=7 -> weekly windows (H5-H7). H8 uses 3: the 'week' column then holds consecutive
+    3-day window ids (training period unchanged: the first 8 weeks)."""
     df = ID.stream()
+    if window_days != 7:
+        d = ID.days()
+        assert ((d // 7) == df.week.values).all()
+        df = df.copy()
+        df["week"] = np.where(d < 7 * ID.TRAIN_WEEKS, df.week.values,
+                              ID.TRAIN_WEEKS + (d - 7 * ID.TRAIN_WEEKS) // window_days)
     model, thr, replay = ID.base_model_and_replay()
     model.set_params(n_jobs=n_jobs)
     feats = ID.features(df)

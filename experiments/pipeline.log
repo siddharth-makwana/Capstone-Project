@@ -287,3 +287,36 @@ Traceback (most recent call last):
 BrokenPipeError: [Errno 32] Broken pipe
 /Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/multiprocessing/resource_tracker.py:216: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
   warnings.warn('resource_tracker: There appear to be %d '
+Sun Nov 22 19:31:13 IST 2026 H1b small-window start (resumed by user)
+window 6 h: 180 runs
+  6 h: 30/180
+  6 h: 60/180
+  6 h: 90/180
+  6 h: 120/180
+  6 h: 150/180
+  6 h: 180/180
+window 2 h: 180 runs
+  2 h: 30/180
+  2 h: 60/180
+  2 h: 90/180
+  2 h: 120/180
+  2 h: 150/180
+  2 h: 180/180
+Sun Nov 22 22:41:05 IST 2026 H1b done
+Sun Nov 22 23:30:35 IST 2026 H8 three-day retraining start
+H8: 135 runs
+  H8: 10/135
+  H8: 20/135
+  H8: 30/135
+  H8: 40/135
+  H8: 50/135
+  H8: 60/135
+  H8: 70/135
+  H8: 80/135
+  H8: 90/135
+  H8: 100/135
+  H8: 110/135
+  H8: 120/135
+  H8: 130/135
+  H8: 135/135
+Mon Nov 23 03:22:49 IST 2026 H8 done

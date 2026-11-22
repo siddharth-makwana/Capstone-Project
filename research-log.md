@@ -136,3 +136,26 @@
   `caffeinate -i .venv-research/bin/python experiments/H1b_small_windows/code/run.py --procs 5`.
 - 2026-11-22: H7 added to paper v2 (new Sec. "Changing what each retrain learns", Table V; abstract 248 words,
   contributions, discussion, conclusion amended). 9 pages: only the last 3 references spill onto page 9.
+
+## 2026-11-22 22:41 — H1b complete (360 runs) — all pre-registered grids done
+- experiments/H1b_small_windows/analysis.md. Sub-daily windows: every recall trigger raises 3–30 false alarms per
+  no-drift stream (OURS 15.3 at 6 h, 18.7 at 2 h). Cause (exploratory diagnosis): diurnal recall (≈1.0 night,
+  ≈0.7 day; H2 hour artifact); 55–68% of alarms fire on the first day window. z-test matters only at 2 h
+  (DROP-only 29.8 vs OURS 18.7, p<0.001). Predictions: 1 partly, 2 refuted, 3 confirmed, 4 refuted.
+- Paper v2: small-window result added to the ablation paragraph; limitation (v) and conclusion updated. 9 pages
+  (references spill onto p. 9). Progress-bar helper: experiments/progress.py.
+
+## 2026-11-22 23:30 — H8 built (3-day windows on IEEE-CIS), launched
+- User question: retrain every 3 days instead of weekly? PaySim already answers it (H1: Periodic-3 0.806 vs
+  Periodic-7 0.717). IEEE-CIS needed new windows → H8 protocol locked (experiments/H8_three_day_retraining/protocol.md).
+- ieee_data.days() + ieee_runner window_days option; window_days=7 reproduces H5 exactly (OURS, Periodic-4 seed 0).
+- 135 runs: Periodic-1/2/4 + OURS x N in {1, all} + Static, 5 seeds, d in {0,2,5} windows. Protocol not yet committed.
+
+## 2026-11-23 03:23 — H8 complete (135 runs): all five predictions confirmed
+- experiments/H8_three_day_retraining/analysis.md. IEEE-CIS 3-day windows: retraining every 3 days beats every 6 days
+  (weekly stand-in) by +0.012 AUC-PR at d=0 (p<0.001), with diminishing returns (gain ratio 1.39, not 2).
+- Advantage needs fresh labels: +0.002 at 6-day delay, reverses at 15-day delay for N=1 (−0.002, p=0.002).
+- N=all adds ~+0.035 to every schedule (3x the gain of halving the interval); recall at frozen threshold falls again.
+- OURS: 3.6–4.6 alarms per 42 windows; still below the schedules on gradual drift. Paused once by the user (03:04).
+- 2026-11-23: H8 added to paper v2 (new Sec. "Retraining more often than weekly", Table VI; abstract 248 words after
+  trimming, discussion and conclusion amended). Still 9 pages; references now start spilling from [7].

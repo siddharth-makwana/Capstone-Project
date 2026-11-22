@@ -32,11 +32,11 @@ hypotheses:
     priority: high
   - id: H2
     statement: "hour_of_day and dest_* features carry PaySim simulator artifacts; removing them lowers AUC-PR and TRANSFER recall"
-    status: active
+    status: supported   # hour_of_day removal -60% AUC-PR; dest_* removal TRANSFER recall 1.0 -> 0.697
     priority: high
   - id: H3
     statement: "Label delay d adds ~d windows to detection delay and erodes the advantage of triggered over periodic retraining"
-    status: pending
+    status: supported   # delay = d exactly; recall -0.041/day for every trigger; ranking unchanged (810 runs)
     priority: high
   - id: H4
     statement: "Replay buffer prevents forgetting: post-retrain recall on original fraud stays within 0.05 of the static model"
@@ -50,18 +50,30 @@ hypotheses:
     statement: "Results transfer to real chronological drift on IEEE-CIS"
     status: partially_refuted   # gated trigger fires 1.4x/18wk, recovers 19% of weekly retraining's gain; best gain/retrain
     priority: high
+  - id: H7
+    statement: "Retraining on the last N labelled windows lets the gated trigger reach the H6 bar"
+    status: supported   # N=all: IEEE gain +0.0255 at 2 retrains; PaySim passes (recall 0.825 vs 0.822, thin)
+    priority: high
+  - id: H1b
+    statement: "With small windows the z-test becomes necessary (DROP-only false-alarms, OURS does not)"
+    status: partially_refuted   # all recall triggers fire 3-30 FA/stream at 6h/2h due to diurnal recall; z-test matters only at 2h
+    priority: medium
+  - id: H8
+    statement: "On IEEE-CIS, retraining every 3 days beats about-weekly retraining, with diminishing returns, and the edge vanishes under label delay"
+    status: supported   # +0.012 at d=0 (p<0.001), ratio 1.39; +0.002 at 6 d delay; reverses at 15 d (N=1); 135 runs
+    priority: medium
 
 experiments:
   proxy_metric: "per-detector: false alarms (no-drift), mean detection delay, miss rate, mean post-onset recall/precision, #retrains; 10 seeds"
   baseline_value: null
   best_value: null
-  total_runs: 720   # H1 complete 2026-11-17
+  total_runs: 2940   # H1 720, H2, H5 195, H6 220, H7 450, H3 810, H1b 360, H8 135 — all pre-registered grids complete 2026-11-23
   trajectory: []
 
 outer_loop:
-  cycle: 1
+  cycle: 5
   last_direction: broaden
-  last_reflection: "H6 refuted: under gradual drift retrain frequency dominates timing; anchoring is safe but small; periodic floors create a post-retrain blind spot. Next candidates: H7 retrain on last N labelled windows (more learning per retrain); fix the blind spot (no re-anchoring on scheduled retrains)."
+  last_reflection: "H8: 3-day retraining beats weekly only with fresh labels; diminishing returns; N=all is the bigger lever. All grids done. H7 passes (retrain content matters); H1b: windows must span the daily cycle. Next: submission prep (venue, repo, trim) or optional BAF/ARF/seasonal-reference extensions. Previously: H6 refuted: under gradual drift retrain frequency dominates timing; anchoring is safe but small; periodic floors create a post-retrain blind spot. Next candidates: H7 retrain on last N labelled windows (more learning per retrain); fix the blind spot (no re-anchoring on scheduled retrains)."
 
 workspace:
   findings: "findings.md"

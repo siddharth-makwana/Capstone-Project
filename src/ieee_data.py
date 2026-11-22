@@ -44,6 +44,17 @@ def stream():
     return df
 
 
+def days():
+    """Day index (0 = first day) of every row of stream(), in the same order. Cached to data_cache/ieee_days.npy."""
+    path = os.path.join(CACHE, "ieee_days.npy")
+    if os.path.exists(path):
+        return np.load(path)
+    dt = pd.read_csv(ZIP, usecols=["TransactionDT"]).TransactionDT.values
+    d = ((dt - dt.min()) // 86400)[np.argsort(dt, kind="stable")]       # same stable sort as stream()
+    np.save(path, d)
+    return d
+
+
 def features(df):
     return [c for c in df.columns if c not in ("isFraud", "week", "p_base")]
 
