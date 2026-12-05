@@ -119,6 +119,20 @@ class HybridFloor(Detector):
         return gate or self.last_was_floor
 
 
+class RecipeFloor(HybridFloor):
+    """H9 RECIPE-k: OURS + a floor retrain every `floor` labelled windows, but a *floor* retrain keeps the
+    gate's reference history (the runner calls reset_floor() instead of re-creating the detector), so drift
+    that begins just after a scheduled retrain is still compared with the pre-retrain reference."""
+    keep_on_floor = True
+
+    def __init__(self, floor, name=None):
+        super().__init__(floor, name or f"RECIPE-{floor}")
+
+    def reset_floor(self):
+        self.k = 0
+        self.last_was_floor = False
+
+
 class PersistentGate(Detector):
     """H6 PERSIST: rolling reference as OURS, smaller gate (drop >= 0.05, z >= 1.645) that must hold
     in `persist` consecutive windows."""
@@ -270,4 +284,6 @@ def registry(seed=0):
         "HYBRID-7": lambda: HybridFloor(7),          # PaySim (daily windows)
         "HYBRID-4": lambda: HybridFloor(4),          # IEEE-CIS (weekly windows)
         "PERSIST": lambda: PersistentGate(),
+        "RECIPE-7": lambda: RecipeFloor(7),          # H9 PaySim (daily windows)
+        "RECIPE-4": lambda: RecipeFloor(4),          # H9 IEEE-CIS (weekly windows)
     }

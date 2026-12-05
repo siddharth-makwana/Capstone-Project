@@ -159,3 +159,16 @@
 - OURS: 3.6–4.6 alarms per 42 windows; still below the schedules on gradual drift. Paused once by the user (03:04).
 - 2026-11-23: H8 added to paper v2 (new Sec. "Retraining more often than weekly", Table VI; abstract 248 words after
   trimming, discussion and conclusion amended). Still 9 pages; references now start spilling from [7].
+
+## 2026-12-05 18:16 — H9 complete (360 runs): the recipe passes; it is the best of two simple strategies
+- experiments/H9_recipe/analysis.md. RECIPE (gate + non-resetting floor + all windows + alert budget on IEEE) passes
+  every locked bar: IEEE gain +0.0349 at 4.2 retrains (bar +0.0225 / ≤6), PaySim FA 0.1, delay 0, miss 0.033, recall 0.829.
+- Ablations: floor that resets the reference misses 13/30 PaySim drifts (vs 1/30); newest-window retraining fails IEEE
+  (+0.0184); on IEEE the recipe is statistically tied with Periodic-4 (all) (+0.0008, p=0.37) — the gate adds ~nothing there.
+- Refuted: prediction 4 recall clause (budget lowers recall by 0.016) and prediction 5 (RECIPE is 4th by cost at R=1000).
+- Amendment A1 (before the grid): alert budget applied on IEEE only (PaySim recall fell to 0.31 with a fixed budget).
+- Break-even: RECIPE is cheaper than Periodic-1 once a retrain costs more than ≈3,300 (IEEE d=0).
+- 2026-12-05: Paper v2 restructured around the recipe (H9). New title ("One Recipe for Abrupt and Gradual Drift Under
+  Label Delay"), abstract (246 words), intro, contributions, Method Sec. IV-C "The recipe", Results Sec. VII-H with
+  Table V, discussion, limitation (viii) and conclusion. Cut to keep 8 pages + references: PaySim audit table,
+  timeline figure, 3-day table (numbers kept in text); long H1b paragraph condensed. Pre-restructure copy in scratchpad.

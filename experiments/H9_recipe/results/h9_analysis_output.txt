@@ -1,0 +1,73 @@
+IEEE rows 80 dups 0
+                          gain      sd  retr  alarms  floor  recall    prec        c0      c100     c1000    c10000  flag_share
+label_delay arm                                                                                                                
+0           RECIPE      0.0349  0.0027   4.2     0.2    4.0  0.5741  0.3507  718048.0  718468.0  722248.0  760048.0      0.0616
+            -floor      0.0255  0.0021   2.0     2.0    0.0  0.5619  0.3515  733776.0  733976.0  735776.0  753776.0      0.0601
+            -all        0.0184  0.0019   4.2     0.2    4.0  0.5623  0.3441  733483.0  733903.0  737683.0  775483.0      0.0616
+            -recal      0.0341  0.0020   4.0     0.6    3.4  0.5898  0.3295  704700.0  705100.0  708700.0  744700.0      0.0676
+            -keep       0.0341  0.0020   4.0     0.0    4.0  0.5728  0.3500  719668.0  720068.0  723668.0  759668.0      0.0616
+            Periodic-4  0.0341  0.0020   4.0     4.0    0.0  0.5728  0.3500  719668.0  720068.0  723668.0  759668.0      0.0616
+            Periodic-1  0.0676  0.0021  18.0    18.0    0.0  0.6073  0.3672  672944.0  674744.0  690944.0  852944.0      0.0621
+            OURS-N1     0.0084  0.0026   1.4     1.4    0.0  0.6208  0.2717  710308.0  710448.0  711708.0  724308.0      0.0926
+2           RECIPE      0.0147  0.0030   3.0     0.6    2.4  0.5458  0.3423  755378.0  755678.0  758378.0  785378.0      0.0601
+            -floor      0.0133  0.0016   2.0     2.0    0.0  0.5452  0.3495  752667.0  752867.0  754667.0  772667.0      0.0589
+            -all        0.0077  0.0007   3.0     0.2    2.8  0.5451  0.3421  755529.0  755829.0  758529.0  785529.0      0.0601
+            -recal      0.0152  0.0024   3.0     1.0    2.0  0.5612  0.3274  741100.0  741400.0  744100.0  771100.0      0.0650
+            -keep       0.0139  0.0023   3.0     0.0    3.0  0.5443  0.3414  757343.0  757643.0  760343.0  787343.0      0.0601
+            Periodic-4  0.0188  0.0015   4.0     4.0    0.0  0.5574  0.3410  740843.0  741243.0  744843.0  780843.0      0.0616
+            Periodic-1  0.0265  0.0019  16.0    18.0    0.0  0.5661  0.3442  730335.0  731935.0  746335.0  890335.0      0.0619
+            OURS-N1     0.0029  0.0008   1.4     1.4    0.0  0.5999  0.2864  728148.0  728288.0  729548.0  742148.0      0.0864
+
+--- IEEE d=0 paired differences
+  gain RECIPE - -floor: +0.0094 (p=0.0000, 5/5 seeds)
+  gain RECIPE - Periodic-4: +0.0008 (p=0.3739, 1/5 seeds)
+  gain RECIPE - -all: +0.0165 (p=0.0000, 5/5 seeds)
+  gain RECIPE - -keep: +0.0008 (p=0.3739, 1/5 seeds)
+  gain RECIPE - -recal: +0.0008 (p=0.3739, 1/5 seeds)
+  gain RECIPE - Periodic-1: -0.0327 (p=0.0000, 0/5 seeds)
+  gain RECIPE - OURS-N1: +0.0265 (p=0.0001, 5/5 seeds)
+  recall RECIPE - -recal: -0.0157 (p=0.0002, 0/5 seeds)
+  cost R=1000 ranking: {'Periodic-1': 690944.0, '-recal': 708700.0, 'OURS-N1': 711708.0, 'RECIPE': 722248.0, '-keep': 723668.0, 'Periodic-4': 723668.0, '-floor': 735776.0, '-all': 737683.0}
+
+--- IEEE d=2 paired differences
+  gain RECIPE - -floor: +0.0014 (p=0.2071, 4/5 seeds)
+  gain RECIPE - Periodic-4: -0.0041 (p=0.0056, 0/5 seeds)
+  gain RECIPE - -all: +0.0069 (p=0.0052, 5/5 seeds)
+  gain RECIPE - -keep: +0.0007 (p=0.1831, 3/5 seeds)
+  gain RECIPE - -recal: -0.0005 (p=0.1859, 0/5 seeds)
+  gain RECIPE - Periodic-1: -0.0119 (p=0.0000, 0/5 seeds)
+  gain RECIPE - OURS-N1: +0.0118 (p=0.0015, 5/5 seeds)
+  recall RECIPE - -recal: -0.0154 (p=0.0001, 0/5 seeds)
+  cost R=1000 ranking: {'OURS-N1': 729548.0, '-recal': 744100.0, 'Periodic-4': 744843.0, 'Periodic-1': 746335.0, '-floor': 754667.0, 'RECIPE': 758378.0, '-all': 758529.0, '-keep': 760343.0}
+
+PaySim rows 280 dups 0
+            FA/no-drift  delay      miss  recall_post  retr(drift)  retr(nodrift)  floor          c0        c100       c1000      c10000
+arm                                                                                                                                     
+RECIPE              0.1    0.0  0.033333        0.829        2.567            2.0  1.567  200289.000  200545.667  202855.667  225955.667
+-floor              0.0    0.0  0.033333        0.825        0.967            0.0  0.000  200191.500  200288.167  201158.167  209858.167
+-all                0.1    0.0  0.033333        0.835        2.567            2.0  1.567  198567.167  198823.833  201133.833  224233.833
+-keep               0.1    0.0  0.433333        0.766        2.167            2.0  1.600  222504.500  222721.167  224671.167  244171.167
+Periodic-7          2.0    3.6       0.6        0.716        2.000            2.0  0.000  237702.000  237902.000  239702.000  257702.000
+Periodic-1         17.0    0.0       0.0        0.833       17.000           17.0  0.000  208423.667  210123.667  225423.667  378423.667
+OURS-N1             0.0    0.0  0.033333        0.832        0.967            0.0  0.000  198657.500  198754.167  199624.167  208324.167
+
+PaySim miss by magnitude:
+magnitude   50   100  200
+arm                      
+RECIPE      0.1  0.0  0.0
+-floor      0.1  0.0  0.0
+-all        0.1  0.0  0.0
+-keep       0.5  0.4  0.4
+Periodic-7  0.6  0.6  0.6
+Periodic-1  0.0  0.0  0.0
+OURS-N1     0.1  0.0  0.0
+
+PaySim cost ranking R=1000 (drift runs): {'OURS-N1': 199624.0, '-all': 201134.0, '-floor': 201158.0, 'RECIPE': 202856.0, '-keep': 224671.0, 'Periodic-1': 225424.0, 'Periodic-7': 239702.0}
+PaySim cost ranking R=1000 (no drift): {'-floor': 180099.0, 'OURS-N1': 180099.0, '-all': 183185.0, '-keep': 183402.0, 'RECIPE': 183402.0, 'Periodic-7': 183454.0, 'Periodic-1': 208394.0}
+RECIPE vs -keep misses: 1 vs 13 of 30
+recall_post RECIPE - Periodic-7: +0.1130 p=0.000
+recall_post RECIPE - -floor: +0.0033 p=0.025
+recall_post RECIPE - -all: -0.0068 p=0.000
+IEEE d=0: RECIPE vs Periodic-1: break-even retrain price R* = 3268 (RECIPE cheaper below if sign of dR>0)
+IEEE d=0: RECIPE vs Periodic-4: break-even retrain price R* = 8100 (RECIPE cheaper below if sign of dR>0)
+IEEE d=0: RECIPE vs OURS-N1: break-even retrain price R* = -2764 (RECIPE cheaper below if sign of dR>0)

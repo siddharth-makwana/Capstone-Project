@@ -84,3 +84,9 @@ and how do detection and recovery degrade under realistic label delay?
   but with diminishing returns (1.39x the gain for 2x the retrains), and only with fresh labels: at 6 days of label
   delay the edge is +0.002, at 15 days it reverses (N=1). Training on every labelled window (+0.035) is a larger
   lever than retraining more often.
+- **H9 (the full recipe, 360 runs)**: gated trigger + floor that keeps the reference + all labelled windows passes the
+  locked bars on both drift types (IEEE +0.0349 at 4.2 retrains; PaySim miss 0.033, recall 0.829). It ties the best
+  simple strategy in each regime (Periodic-4 on gradual, OURS on abrupt) and no single simple strategy does both;
+  keeping the reference removes the blind spot (13 → 1 misses of 30). The fixed alert budget is a capacity control:
+  −0.016 recall at equal AUC-PR, and it cannot be used when attacks raise fraud volume. Retrains pay off against
+  Periodic-1 only above R ≈ 3,300 per retrain (100 per missed fraud).

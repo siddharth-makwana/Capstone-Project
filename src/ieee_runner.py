@@ -52,13 +52,16 @@ def _retrain(win, seed):
     return m.fit(data[feats], data.isFraud)
 
 
-def run(detector, seed, label_delay=0, bootstrap=True, train_windows=1):
-    """train_windows: retrain on the last N labelled weeks (H7); 0 = every labelled week so far."""
+def run(detector, seed, label_delay=0, bootstrap=True, train_windows=1, recal=False):
+    """train_windows: retrain on the last N labelled weeks (H7); 0 = every labelled week so far.
+    recal (H9): after the first retrain flag the top-q share of each window (alert budget) instead of using
+    the frozen threshold; q = share the base model flags at the frozen threshold on the first stream window."""
     st, feats, thr = _S["stream"], _S["feats"], _S["thr"]
     reg = D.registry(seed)
     det = reg[detector]()
     boot = np.random.default_rng(30_000 + seed)
     model, model_id, pending, history, rows, secs = None, 0, [], {}, [], []
+    q0 = float((st.iloc[_S["idx"][_S["weeks"][0]]].p_base.values >= thr).mean())
     for w in _S["weeks"]:
         idx = _S["idx"][w]
         if bootstrap:
@@ -67,7 +70,8 @@ def run(detector, seed, label_delay=0, bootstrap=True, train_windows=1):
         y = win.isFraud.values
         ps = win.p_base.values
         p = ps if model is None else model.predict_proba(win[feats])[:, 1]
-        pred = p >= thr
+        cut = float(np.quantile(p, 1 - q0)) if (recal and model is not None) else thr
+        pred = p >= cut
         err_all = (pred != (y == 1)).astype(np.int8)
         err_fraud = (~pred[y == 1]).astype(np.int8)
         pending.append((w, model_id, err_all, err_fraud, p))
@@ -93,11 +97,14 @@ def run(detector, seed, label_delay=0, bootstrap=True, train_windows=1):
             model = _retrain(usable if len(usable) > 1 else history[w - label_delay], seed)
             secs.append(time.time() - t0)
             model_id += 1
-            det = reg[detector]()
+            if floor and getattr(det, "keep_on_floor", False):
+                det.reset_floor()                       # H9: floor retrain keeps the trigger's reference
+            else:
+                det = reg[detector]()
             retrained = True
         tp = int((pred & (y == 1)).sum())
         rows.append({"week": w, "n": len(y), "n_fraud": int(y.sum()), "alarm": fired and not floor,
-                     "floor": floor, "retrained": retrained,
+                     "floor": floor, "retrained": retrained, "tp": tp, "flagged": int(pred.sum()),
                      "recall": tp / max(y.sum(), 1), "precision": tp / max(pred.sum(), 1),
                      "auc_pr": average_precision_score(y, p),
                      "static_auc_pr": average_precision_score(y, ps),

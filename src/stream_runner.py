@@ -68,8 +68,8 @@ def _retrain(labelled_window, seed, replay_legit=REPLAY_LEGIT, oversample=NEW_FR
     return m
 
 
-def _metrics(y, p, inj):
-    pred = p >= THRESHOLD
+def _metrics(y, p, inj, cut=THRESHOLD):
+    pred = p >= cut
     fraud = y == 1
     out = {
         "n": len(y), "n_fraud": int(fraud.sum()), "flagged": int(pred.sum()),
@@ -86,8 +86,10 @@ def _metrics(y, p, inj):
 
 
 def run(detector, seed, magnitude=0, onset=None, label_delay=0, bootstrap=True,
-        replay_legit=REPLAY_LEGIT, oversample=NEW_FRAUD_OVERSAMPLE, pattern=None, train_windows=1):
-    """train_windows: retrain on the last N labelled windows (H7); 0 = every labelled window so far."""
+        replay_legit=REPLAY_LEGIT, oversample=NEW_FRAUD_OVERSAMPLE, pattern=None, train_windows=1, recal=False):
+    """train_windows: retrain on the last N labelled windows (H7); 0 = every labelled window so far.
+    recal (H9): after the first retrain flag the top-q share of each window (alert budget) instead of using
+    the frozen threshold; q = share the base model flags at the frozen threshold on the first window."""
     """One closed-loop run. magnitude=0 -> no injected drift. Returns (summary, per-window df)."""
     test, base, windows = _STATE["test"], _STATE["base"], _STATE["windows"]
     rng = np.random.default_rng(seed)
@@ -103,6 +105,7 @@ def run(detector, seed, magnitude=0, onset=None, label_delay=0, bootstrap=True,
     history = {}                       # window -> transactions (for retraining once labelled)
     rows, alarms, retrain_secs = [], [], []
     n_floor = 0
+    q0 = float((test.p_base.values[_STATE["idx"][windows[0]]] >= THRESHOLD).mean())
 
     for w in windows:
         idx = _STATE["idx"][w]
@@ -120,9 +123,10 @@ def run(detector, seed, magnitude=0, onset=None, label_delay=0, bootstrap=True,
         p = p_static if model is None else model.predict_proba(win[FEATURES])[:, 1]
         y = win["isFraud"].values
         inj_mask = win["injected"].values == 1
-        m = _metrics(y, p, inj_mask)
+        cut = float(np.quantile(p, 1 - q0)) if (recal and model is not None) else THRESHOLD
+        m = _metrics(y, p, inj_mask, cut)
         ms = _metrics(y, p_static, inj_mask)
-        pred = p >= THRESHOLD
+        pred = p >= cut
         err_all = (pred != (y == 1)).astype(np.int8)
         err_fraud = (~pred[y == 1]).astype(np.int8)
         pending.append((w, model_id, err_all, err_fraud, p))
@@ -156,7 +160,10 @@ def run(detector, seed, magnitude=0, onset=None, label_delay=0, bootstrap=True,
                 model = _retrain(usable if len(usable) > 1 else labelled_df, seed, replay_legit, oversample)
                 retrain_secs.append(time.time() - t0)
                 model_id += 1
-                det = reg[detector]()
+                if floor and getattr(det, "keep_on_floor", False):
+                    det.reset_floor()                   # H9: floor retrain keeps the trigger's reference
+                else:
+                    det = reg[detector]()
                 retrained = True
         rows.append({"window_id": w, "model_id": model_id, "alarm": fired and not floor, "floor": floor,
                      "retrained": retrained,
