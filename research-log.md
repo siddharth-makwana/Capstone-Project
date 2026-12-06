@@ -172,3 +172,7 @@
   Label Delay"), abstract (246 words), intro, contributions, Method Sec. IV-C "The recipe", Results Sec. VII-H with
   Table V, discussion, limitation (viii) and conclusion. Cut to keep 8 pages + references: PaySim audit table,
   timeline figure, 3-day table (numbers kept in text); long H1b paragraph condensed. Pre-restructure copy in scratchpad.
+- 2026-12-07: Applied the three "playbook" rules to paper v2 (smaller claims, story framing, track choice): title now
+  "A Pre-Registered Study of Triggers and a Recipe on Two Fraud Streams"; scope sentence in the intro (Random Forest, two
+  public datasets, one simulated); Monday/Tuesday opening scenario; one-sentence story in Results. Cut the CD-rank
+  figure and trimmed text to stay at 8 pages + references. Uncommitted.
