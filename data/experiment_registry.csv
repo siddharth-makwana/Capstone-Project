@@ -1,8 +1,11 @@
 experiment,dataset,purpose,window,injected_fraud_per_window,label_delay,seeds,runs,results,protocol_commit,results_commit
-H1,PaySim,trigger comparison (18 triggers),daily,"0,50,100,200",0,10 (0-9),720,experiments/H1_detector_comparison/results/h1_*,8387710,b46728a
-H2,PaySim,leakage audit + feature ablation,-,-,-,1 (42),4,experiments/H2_artifact_ablation/results/,8387710,3d814ac
-H5,IEEE-CIS,real drift (13 triggers),weekly,-,"0,1,2",5 (0-4),195,experiments/H5_ieee_cis_real_drift/results/h5_*,8387710,77382a2
-H6,IEEE-CIS,gradual-drift fixes (4 variants),weekly,-,"0,1,2",5 (0-4),60,experiments/H6_gradual_drift_fixes/results/h6_ieee_*,2b8fcaa,3b46778
-H6,PaySim,gradual-drift fixes (4 variants),daily,"0,50,100,200",0,10 (0-9),160,experiments/H6_gradual_drift_fixes/results/h6_paysim_*,2b8fcaa,3b46778
-H3,PaySim,label delay (9 triggers) — NOT RUN YET,daily,"0,100,200","1,2,3",10 (0-9),810,experiments/H1_detector_comparison/results/h3_*,8387710,
-H1b,PaySim,small windows (6 triggers) — NOT RUN YET,"6 h, 2 h","0,100,200 per day",0,10 (0-9),360,experiments/H1b_small_windows/results/,3d814ac,
+H1,PaySim,trigger comparison (18 triggers),daily,"0,50,100,200",0,10 (0-9),720,experiments/H1_detector_comparison/results/h1_*,a01a871,ea5272d
+H2,PaySim,leakage audit + feature ablation,-,-,-,1 (42),4,experiments/H2_artifact_ablation/results/,a01a871,b6c4b36
+H5,IEEE-CIS,real drift (13 triggers),weekly,-,"0,1,2",5 (0-4),195,experiments/H5_ieee_cis_real_drift/results/h5_*,a01a871,9cbfe7d
+H6,IEEE-CIS,gradual-drift fixes (4 variants),weekly,-,"0,1,2",5 (0-4),60,experiments/H6_gradual_drift_fixes/results/h6_ieee_*,aa28ca1,1aed2a9
+H6,PaySim,gradual-drift fixes (4 variants),daily,"0,50,100,200",0,10 (0-9),160,experiments/H6_gradual_drift_fixes/results/h6_paysim_*,aa28ca1,1aed2a9
+H7,IEEE-CIS + PaySim,"retrain on the last N labelled windows (OURS, Periodic, N=2,4,all)",weekly / daily,"0,50,100,200 (PaySim)","0,2 (IEEE) / 0 (PaySim)","5 IEEE (0-4), 10 PaySim (0-9)",450,experiments/H7_multiwindow_retraining/results/h7_*,a8a1411,821d33c
+H3,PaySim,label delay (9 triggers),daily,"0,100,200","1,2,3",10 (0-9),810,experiments/H1_detector_comparison/results/h3_*,a01a871,6f39410
+H1b,PaySim,small windows (6 triggers),"6 h, 2 h","0,100,200 per day",0,10 (0-9),360,experiments/H1b_small_windows/results/,b6c4b36,c191f4c
+H8,IEEE-CIS,"3-day windows (Periodic 1/2/4 + OURS, N=1/all)",3 days,-,"0,2,5 windows",5 (0-4),135,experiments/H8_three_day_retraining/results/h8_*,c191f4c,c191f4c
+H9,IEEE-CIS + PaySim,the full recipe and one-part-removed arms,weekly / daily,"0,50,100,200 (PaySim)","0,2 (IEEE) / 0 (PaySim)","5 IEEE (0-4), 10 PaySim (0-9)",360,experiments/H9_recipe/results/h9_*,432b1bb,432b1bb
