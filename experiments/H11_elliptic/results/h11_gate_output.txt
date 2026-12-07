@@ -1,0 +1,6 @@
+seed 0: steps16-25 0.8804  steps36-42 0.8760  drop +0.0044
+seed 1: steps16-25 0.8739  steps36-42 0.8839  drop -0.0101
+seed 2: steps16-25 0.8803  steps36-42 0.8897  drop -0.0094
+seed 3: steps16-25 0.8695  steps36-42 0.8772  drop -0.0077
+seed 4: steps16-25 0.8655  steps36-42 0.8572  drop +0.0083
+MEAN: early 0.8739 late 0.8768 drop -0.0029 -> gate FAIL (needs >= 0.05)

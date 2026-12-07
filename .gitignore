@@ -30,3 +30,4 @@ baseline_model_v1.pkl
 # Research workspace
 .venv-research/
 data_cache/
+elliptic/

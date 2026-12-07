@@ -286,4 +286,5 @@ def registry(seed=0):
         "PERSIST": lambda: PersistentGate(),
         "RECIPE-7": lambda: RecipeFloor(7),          # H9 PaySim (daily windows)
         "RECIPE-4": lambda: RecipeFloor(4),          # H9 IEEE-CIS (weekly windows)
+        "RECIPE-2": lambda: RecipeFloor(2),          # H11 Elliptic (two-week windows)
     }
