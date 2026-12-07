@@ -90,4 +90,14 @@ refactor). One single-seed smoke run per new family tests only the code path. An
 as an amendment below before the grid starts.
 
 ## Amendments
-(none yet)
+A1 (ARF details, written before the ARF timing run; the protocol left them open). ARF base fit: River learns, row by
+row, the H9 replay buffer (all fraud rows of weeks 0-7 + 30,000 random legit rows, seed 42) in a fixed random order
+(seed = run seed); the frozen threshold is the same rule as RF (TARGET_RECALL 0.6 on week 7, using an ARF fitted
+on weeks 0-6 replay rows only, then refit on weeks 0-7). Features: the 50 with the highest importance in the base RF
+(`ieee_base.joblib`), fixed before the stream. Online update: at stream window w it learns the labelled window
+w - d: all fraud rows x6 (as the retraining recipe) and <= 20,000 random legit rows, in random order. No trigger,
+no replay beyond the base fit. ARF-online is flagged by the alert budget q (the base model's flagged share on the
+first stream window) from the second stream window on, like RECIPE; ARF-static uses the frozen threshold like Static.
+Bootstrap of windows as the other arms (seed 30,000 + seed). Timing run: ARF-online, seed 0, d = 0, whole stream.
+
+ARF timing (seed 0, d=0, ARF-online, whole stream): 450 s, far under the 2-hour rule, so ARF is run: 2 arms x 5 seeds x 2 delays = 20 runs (`code/run_arf.py --full`).
