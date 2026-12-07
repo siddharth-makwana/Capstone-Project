@@ -2,7 +2,7 @@
 
 Grid: 7 arms × 2 families × 5 seeds × 2 label delays = 140 runs, all finished, no duplicates.
 Output of `analyse.py`: `results/h10_analysis_output.txt`. RF numbers are the H9 results, not re-run.
-ARF was **not run** (no timing was done; see "Not done"). Protocol unchanged (no amendments).
+ARF was run after the grid (timing 450 s < 2 h; details in protocol Amendment A1, committed before the ARF runs).
 
 ## Verdict on the pre-registered criteria (d = 0, 5 seeds, paired t-test)
 
@@ -40,7 +40,7 @@ R = 10000 (RECIPE 725k vs Periodic-1 802k for LightGBM).
 3. Retraining gain smaller for GBDT than RF: **false**. Gains are larger: Periodic-1 +0.107 / +0.102 vs RF +0.068; RECIPE +0.061 / +0.055 vs +0.035.
    The stronger base model did not leave less room; retraining helps the GBDTs more.
 4. ADWIN not better than OURS-N1: **mixed**. LightGBM −0.0060 (p=0.25); XGBoost +0.0100 (p=0.12). Neither difference is significant at 5 seeds.
-5. ARF: **not tested**.
+5. ARF-online has a lower gain than RECIPE at d=0: **true** (see ARF section). A smaller loss than RECIPE at d=2: **no** (ARF-online loses, RECIPE gains).
 6. Gains lower at d = 2 than at d = 0 for every arm: **true** for both models.
 
 ## Findings not anticipated by the protocol (reported, not claimed in advance)
@@ -51,9 +51,25 @@ R = 10000 (RECIPE 725k vs Periodic-1 802k for LightGBM).
 - At d = 2 the cost ranking (R = 1000) is Periodic-1 < Periodic-4 < RECIPE for both models; RECIPE is not cost-competitive there.
 - The OURS-N1 gain is larger for GBDTs than RF (LightGBM +0.0245 vs +0.0084), so the trigger-only arm is relatively less weak, though RECIPE still beats it by +0.036 / +0.042.
 
+## ARF (River AdaptiveRandomForest, 10 trees, top-50 features; 20 runs, 5 seeds x d in {0,2} x online/static)
+
+| | d=0 | d=2 |
+|---|---|---|
+| ARF-static AUC-PR | 0.3900 | 0.3900 |
+| ARF-online AUC-PR | 0.3892 | 0.3651 |
+| gain online - static | -0.0008 (p=0.85) | -0.0249 (p=0.001) |
+| ARF-online cost, R n/a (no retrains) | 774k | 804k |
+| for reference: RECIPE AUC-PR (RF / LGBM / XGB) | 0.503 / 0.536 / 0.532 | 0.482 / 0.503 / 0.501 |
+
+Online learning gave ARF no gain at d=0 and a significant loss at d=2, while RECIPE gains for all three families.
+ARF's absolute level (0.39) is also well below the other models' Static runs (0.47-0.48). Cost (flag + miss only,
+no retrain price) is lower for online than static at d=0 (774k vs 807k) because the alert budget is on, not
+because of better ranking; it is not a like-for-like comparison with the RECIPE costs above (RECIPE d=0 R=0: 683-718k).
+Caveats: one fixed ARF configuration (10 trees, 50 features, sampled base fit, fraud x6 updates), not tuned;
+a differently configured online learner could do better. Each online run takes 7-15 min against about 4-30 s per retrain.
+
 ## Not done / caveats
 
-- ARF was not timed or run (the 2-hour feasibility check was not performed). The paper must say ARF was not run.
 - IEEE-CIS only; PaySim excluded by protocol. IEEE-CIS is not an untouched test set (reused H5–H9).
 - Hyperparameters are one fixed choice; a tuned GBDT could differ. Seeds measure bootstrap sampling noise only; 5 seeds.
 - Gains are relative to each model's own Static run, so they are not comparable as absolute AUC-PR across models.
