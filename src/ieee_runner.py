@@ -12,13 +12,14 @@ from sklearn.metrics import average_precision_score
 sys.path.insert(0, os.path.dirname(__file__))
 import detectors as D  # noqa: E402
 import ieee_data as ID  # noqa: E402
+import models as M  # noqa: E402
 
 OVERSAMPLE = 5
 RETRAIN_LEGIT = 20_000
 _S = {}
 
 
-def init_worker(n_jobs=2, window_days=7):
+def init_worker(n_jobs=2, window_days=7, family="rf"):
     """window_days=7 -> weekly windows (H5-H7). H8 uses 3: the 'week' column then holds consecutive
     3-day window ids (training period unchanged: the first 8 weeks)."""
     df = ID.stream()
@@ -28,12 +29,12 @@ def init_worker(n_jobs=2, window_days=7):
         df = df.copy()
         df["week"] = np.where(d < 7 * ID.TRAIN_WEEKS, df.week.values,
                               ID.TRAIN_WEEKS + (d - 7 * ID.TRAIN_WEEKS) // window_days)
-    model, thr, replay = ID.base_model_and_replay()
+    model, thr, replay = ID.base_model_and_replay(family=family)
     model.set_params(n_jobs=n_jobs)
     feats = ID.features(df)
     stream = df[df.week >= ID.TRAIN_WEEKS].copy()
     stream["p_base"] = model.predict_proba(stream[feats])[:, 1]
-    _S.update(stream=stream, feats=feats, thr=thr, replay=replay, n_jobs=n_jobs,
+    _S.update(stream=stream, feats=feats, thr=thr, replay=replay, n_jobs=n_jobs, family=family,
               weeks=sorted(stream.week.unique()),
               idx={w: np.flatnonzero(stream.week.values == w) for w in stream.week.unique()})
 
@@ -47,8 +48,7 @@ def _retrain(win, seed):
         legits.append(legit.sample(n=min(RETRAIN_LEGIT, len(legit)), random_state=seed)[feats + ["isFraud"]])
         frauds.append(fraud[feats + ["isFraud"]])
     data = pd.concat([_S["replay"][feats + ["isFraud"]]] + legits + frauds * (1 + OVERSAMPLE), ignore_index=True)
-    m = RandomForestClassifier(n_estimators=ID.N_TREES, min_samples_leaf=ID.LEAF, max_features="sqrt",
-                               class_weight="balanced", n_jobs=_S["n_jobs"], random_state=seed)
+    m = M.make_model(_S["family"], seed, _S["n_jobs"], ID.N_TREES, ID.LEAF, data.isFraud)
     return m.fit(data[feats], data.isFraud)
 
 

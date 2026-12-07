@@ -1,0 +1,16 @@
+lgbm: 70 runs
+  lgbm: 10/70
+  lgbm: 20/70
+  lgbm: 30/70
+  lgbm: 40/70
+  lgbm: 50/70
+  lgbm: 60/70
+  lgbm: 70/70
+xgb: 70 runs
+  xgb: 10/70
+  xgb: 20/70
+  xgb: 30/70
+  xgb: 40/70
+  xgb: 50/70
+  xgb: 60/70
+  xgb: 70/70

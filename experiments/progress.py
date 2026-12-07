@@ -1,4 +1,4 @@
-"""Live progress bar for a grid. Usage: python experiments/progress.py [h1b|h8] [--once]"""
+"""Live progress bar for a grid. Usage: python experiments/progress.py [h1b|h8|h9|h10] [--once]"""
 import os
 import subprocess
 import sys
@@ -10,6 +10,8 @@ GRIDS = {   # name -> (summary csv, grouping column, {group: runs}, label suffix
             "H1b_small_windows/code/run.py"),
     "h8": ("H8_three_day_retraining/results/h8_summary.csv", "label_delay", {0: 45, 2: 45, 5: 45}, " d=",
            "H8_three_day_retraining/code/run.py"),
+    "h10": ("H10_model_families/results/h10_ieee_summary.csv", "family", {"lgbm": 70, "xgb": 70}, "",
+            "H10_model_families/code/run.py"),
     "h9": ("H9_recipe/results/h9_paysim_summary.csv", "magnitude", {0: 70, 50: 70, 100: 70, 200: 70}, " m=",
            "H9_recipe/code/run.py"),
 }
@@ -21,6 +23,16 @@ WIDTH = 40
 
 
 def counts():
+    if NAME == "h10":
+        done = {k: 0 for k in TOTAL}
+        if os.path.exists(SUMMARY):
+            with open(SUMMARY) as f:
+                col = f.readline().strip().split(",").index(COL)
+                for line in f:
+                    v = line.rstrip("\n").split(",")
+                    if len(v) > col and v[col] in done:
+                        done[v[col]] += 1
+        return done
     if NAME == "h9":
         return h9_counts()
     done = {k: 0 for k in TOTAL}

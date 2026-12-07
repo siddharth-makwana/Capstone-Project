@@ -59,8 +59,10 @@ def features(df):
     return [c for c in df.columns if c not in ("isFraud", "week", "p_base")]
 
 
-def base_model_and_replay(seed=42):
-    path = os.path.join(CACHE, "ieee_base.joblib")
+def base_model_and_replay(seed=42, family="rf"):
+    import models as M
+    suffix = "" if family == "rf" else f"_{family}"       # rf keeps the original cache file (H1-H9)
+    path = os.path.join(CACHE, f"ieee_base{suffix}.joblib")
     df = stream()
     feats = features(df)
     train = df[df.week < TRAIN_WEEKS]
@@ -69,14 +71,12 @@ def base_model_and_replay(seed=42):
     else:
         fit = train[train.week < TRAIN_WEEKS - 1]
         val = train[train.week == TRAIN_WEEKS - 1]
-        m = RandomForestClassifier(n_estimators=N_TREES, min_samples_leaf=LEAF, max_features="sqrt",
-                                   class_weight="balanced", n_jobs=-1, random_state=seed)
+        m = M.make_model(family, seed, -1, N_TREES, LEAF, fit.isFraud)
         m.fit(fit[feats], fit.isFraud)
         pv = m.predict_proba(val[feats])[:, 1]
         fraud_scores = np.sort(pv[val.isFraud.values == 1])
         threshold = float(fraud_scores[int(len(fraud_scores) * (1 - TARGET_RECALL))])
-        model = RandomForestClassifier(n_estimators=N_TREES, min_samples_leaf=LEAF, max_features="sqrt",
-                                       class_weight="balanced", n_jobs=-1, random_state=seed)
+        model = M.make_model(family, seed, -1, N_TREES, LEAF, train.isFraud)
         model.fit(train[feats], train.isFraud)
         joblib.dump((model, threshold), path)
     replay = pd.concat([train[train.isFraud == 1],
