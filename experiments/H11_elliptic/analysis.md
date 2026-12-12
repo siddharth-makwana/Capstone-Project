@@ -34,4 +34,12 @@ the step-43 shutdown, and the frozen-threshold rule flags nothing after step 17.
 or against any trigger conclusion. Rival work (Dasari 2026) uses the same kind of gate.
 
 ## Not done
-No protocol amendment was written; no grid was run. Other candidate streams (BAF, 8 monthly windows) remain open.
+No protocol amendment was written; no grid was run. 
+## Other candidates considered and not used (Dec 2026)
+- BAF (Jesus et al. 2022, arXiv 2211.13358): synthetic (CTGAN-type model trained on one real bank dataset, 1M rows,
+  30 features); the generator has no temporal model and `month` was added afterwards (per-month prevalence only);
+  only 8 monthly windows (paper: train on the first 6, test on the last 2); the only injected shift is a group
+  prevalence/separability gap in Variants IV-V; no separate data licence found. Judged unlikely to pass a
+  static-degradation gate and too short for a floor retrain, so it was not downloaded or run. The datasheet was not read.
+- Zenodo online-banking set (98 frauds in 30 days): too few frauds. LendingClub: loan default, not fraud.
+The paper stays on two streams.

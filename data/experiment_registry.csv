@@ -9,3 +9,5 @@ H3,PaySim,label delay (9 triggers),daily,"0,100,200","1,2,3",10 (0-9),810,experi
 H1b,PaySim,small windows (6 triggers),"6 h, 2 h","0,100,200 per day",0,10 (0-9),360,experiments/H1b_small_windows/results/,b6c4b36,c191f4c
 H8,IEEE-CIS,"3-day windows (Periodic 1/2/4 + OURS, N=1/all)",3 days,-,"0,2,5 windows",5 (0-4),135,experiments/H8_three_day_retraining/results/h8_*,c191f4c,c191f4c
 H9,IEEE-CIS + PaySim,the full recipe and one-part-removed arms,weekly / daily,"0,50,100,200 (PaySim)","0,2 (IEEE) / 0 (PaySim)","5 IEEE (0-4), 10 PaySim (0-9)",360,experiments/H9_recipe/results/h9_*,432b1bb,432b1bb
+H10,IEEE-CIS,model families (LightGBM XGBoost) + online ARF,weekly,-,"0,2",5 (0-4),160,experiments/H10_model_families/results/h10_*,ced1e5f,37b263a
+H11,Elliptic,third-stream fitness gate (failed; grid not run),time step (2 weeks),-,0,5 (0-4),0 (gate: 5 Static runs),experiments/H11_elliptic/results/,005a9d1,a98467b

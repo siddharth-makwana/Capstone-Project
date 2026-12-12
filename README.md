@@ -56,22 +56,30 @@ All commands run from the repository root. Every grid is **resumable** (finished
 | H1b | 6 h and 2 h windows | 360 | `.venv-research/bin/python experiments/H1b_small_windows/code/run.py --procs 5` |
 | H8 | 3-day windows, IEEE-CIS | 135 | `.venv-research/bin/python experiments/H8_three_day_retraining/code/run.py --procs 5` |
 | H9 | The full recipe and its ablations | 360 | `.venv-research/bin/python experiments/H9_recipe/code/run.py --procs 5` |
+| H10 | LightGBM and XGBoost, IEEE-CIS | 140 | `.venv-research/bin/python experiments/H10_model_families/code/run.py --procs 5` |
+| H10 (ARF) | Online Adaptive Random Forest, IEEE-CIS | 20 | `.venv-research/bin/python experiments/H10_model_families/code/run_arf.py --full --procs 5` |
+| H11 | Elliptic fitness gate (failed; no grid) | 5 | `.venv-research/bin/python experiments/H11_elliptic/code/gate.py` (needs the Elliptic files in `elliptic/`, see `data/raw_data_checksums.csv`) |
 
 `bash experiments/run_pipeline.sh` and `bash experiments/run_remaining.sh` chain the first and second groups.
 On a 10-core laptop each grid takes a few hours (H9 took about 2.7 hours with 5 processes). Seeds fix the
 bootstrap, the injected pattern, the onset and the injected rows, so every trigger sees identical streams.
-`experiments/progress.py [h1b|h8|h9]` shows a live progress bar.
+`experiments/progress.py [h1b|h8|h9|h10]` shows a live progress bar.
 
 ## Regenerating tables and figures
 
 | Paper item | Source |
 |---|---|
-| Table I (PaySim triggers), Fig. 1 (Pareto) | `experiments/H1_detector_comparison/code/analyze.py` |
-| Table II (IEEE-CIS), Fig. 2 (weekly AUC-PR, label delay) | `experiments/H5_ieee_cis_real_drift/code/analyze.py` |
+| Table I (related work) | Hand-written from the cited papers; no script |
+| Table II (PaySim triggers), Fig. 1 (Pareto) | `experiments/H1_detector_comparison/code/analyze.py` |
+| Table III (IEEE-CIS), Fig. 2 (weekly AUC-PR, label delay) | `experiments/H5_ieee_cis_real_drift/code/analyze.py` |
 | Fig. 3 (gain vs retrains) | `experiments/H6_gradual_drift_fixes/code/figure.py` |
+| 95% intervals in Tables III, V, VI | `experiments/ci_tables.py` (output in `experiments/ci_tables_output.txt`) |
 | Table V (recipe), cost grid | `experiments/H9_recipe/code/analyse.py` (output saved in `results/h9_analysis_output.txt`) |
-| 3-day-window numbers (Sec. VII-G) | `experiments/H8_three_day_retraining/code/analyse.py` |
-| Table III (fixes), Table IV (N windows), label-delay and small-window numbers | **No script yet.** The numbers are in each experiment's `analysis.md`, computed from `results/*.csv`. |
+| Table VI (model families) | `experiments/H10_model_families/analyse.py` (output in `results/h10_analysis_output.txt`; the ARF numbers are in `analysis.md`) |
+| Supplement S2 (3-day windows) | `experiments/H8_three_day_retraining/code/analyse.py` |
+| Table IV (fixes), Supplement Table S1 (N windows), label-delay and small-window numbers | **No script yet.** The numbers are in each experiment's `analysis.md`, computed from `results/*.csv`. |
+
+The supplement is `paper/v2/supplement.tex` (build it the same way).
 
 Build the paper with `tectonic paper/v2/main.tex` (a LaTeX distribution also works).
 
@@ -84,7 +92,7 @@ it is not an untouched test set; this is stated in the paper.
 
 ## Known limitations
 
-One model family (Random Forest); PaySim is simulated and its drift is injected by us; the seeds are
+Random Forest throughout, plus LightGBM, XGBoost and one online learner on IEEE-CIS only (fixed, untuned settings); no third dataset passed its fitness check (Elliptic failed, see H11); PaySim is simulated and its drift is injected by us; the seeds are
 bootstrap resamples of one time period; the cost comparison in H9 uses invented relative prices; labels are
 assumed complete (no analyst-feedback bias). See the paper's Discussion and Limitations.
 

@@ -1,0 +1,90 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{graphicx}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thealgorithm}{S\arabic{algorithm}}
+\begin{document}
+\title{Supplement to ``When Should a Fraud Model Retrain?''}
+\author{\IEEEauthorblockN{Authors as in the main paper}}
+\maketitle
+This supplement holds material moved out of the main paper to respect its page limit. Section and table numbers of the main paper (e.g.\ Table~III) are cited as in its current build. Protocols and per-run results are in the released repository.
+
+\section*{S1. Retraining on the last $N$ labelled windows}
+The frontier figure of the main paper suggests that, under gradual drift, a rarely firing trigger loses because each retrain learns only from the newest window, while the windows it skipped are discarded. In a further pre-registered experiment (450 runs) we kept every trigger unchanged and retrained on the last $N$ labelled windows instead of one, with $N\in\{2,4,\text{all}\}$ and the same pass criteria as the main paper's Table~IV. Each window contributes as before (fraud $\times6$, up to 20k legitimate rows).
+
+\begin{table}[h]
+\caption{Retraining on the last $N$ labelled windows (IEEE-CIS gain over the static model, $d=0$, mean over 5 seeds; $N=1$ is the main paper's Table~III). Last two columns: our trigger on PaySim (miss rate, post-onset recall).}
+\label{tab:s1}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccc|cc}
+\toprule
+& \multicolumn{3}{c|}{IEEE-CIS gain} & \multicolumn{2}{c}{PaySim (ours)} \\
+$N$ & Ours & Every 4 wk & Weekly & Miss & Recall \\
+\midrule
+1 & +0.008 & +0.018 & +0.045 & 0.03 & 0.832 \\
+2 & +0.014 & +0.024 & +0.055 & 0.03 & 0.832 \\
+4 & +0.019 & +0.031 & +0.065 & 0.03 & 0.829 \\
+all & \textbf{+0.026} & +0.034 & +0.068 & 0.03 & 0.825 \\
+\midrule
+Retrains & 1.4--2.0 & 4 & 18 & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With every labelled window ($N=$ all), our trigger passes every criterion (Table~S1). Its IEEE-CIS gain triples, from $+0.008$ to $+0.026$, with 2.0 retrains. This beats retraining every four weeks on the newest window ($+0.018$, 4 retrains; paired $t$-test $p=0.001$). On PaySim, false alarms, delay and misses are unchanged for every $N$, since $N$ changes what a retrain learns, not when the trigger fires. Recall falls slightly (0.832 to 0.825), because older windows contain none of the new pattern; the margin over the criterion is small. Schedules improve as well, and weekly retraining reaches $+0.068$, so retraining frequency still buys gain. Two further effects are worth noting. With a two-week label delay, $N=$ all raises our gain from $+0.003$ to $+0.013$. And as $N$ grows, recall at the frozen threshold falls (0.621 to 0.579 for ours) while AUC-PR rises: the larger retraining set shifts the score calibration, so a deployment should re-calibrate the threshold after each retrain. Under gradual drift, \emph{what} a retrain learns matters as much as \emph{when} it happens.
+
+
+\section*{S2. Retraining more often than weekly}
+On IEEE-CIS, weekly windows make weekly retraining the most frequent option. In a final pre-registered experiment (135 runs) we split the same 126 stream days into 42 windows of 3 days (6.6k--13.6k transactions and 204--580 fraud cases each) and compared retraining every 3, 6 and 12 days and our trigger, each on the newest window or on every labelled window, with label delays of 0, 6 and 15 days ($d=0$, 6 and 15 days). Everything else is as in the main paper's Table~III; per-window means are not comparable with the weekly tables. With fresh labels, retraining every 3 days beats every 6 days ($+0.012$, paired $t$-test $p<0.001$), but doubling the retrains raises the gain by only 39\%, and the edge disappears as labels age: $+0.002$ at a 6-day delay, and at 15 days retraining every 6 days is better ($-0.002$, $p=0.002$). A retrain can only learn what has been labelled. Training on every labelled window is the larger lever, adding about $+0.035$ to every schedule; retraining every 6 days on all windows ($+0.069$) beats every 3 days on the newest one ($+0.043$) with half the retrains, at the price of longer retrains and the same calibration shift as above. Our trigger fires 3.6--4.6 times in 42 windows. All five pre-registered predictions were confirmed.
+
+
+
+\section*{S3. Sub-daily monitoring windows on PaySim}
+In a pre-registered grid with 6-hour and 2-hour windows (360 runs, $\approx$65 and $\approx$22 fraud cases per window) the significance test matters only at 2 hours, where it cuts the 10-point rule's false alarms from 29.8 to 18.7 per no-drift stream ($p<0.001$). More importantly, every recall trigger raised 3--30 false alarms per no-drift stream with sub-daily windows (\textsc{Ours}: 15.3 and 18.7) and detected later, not sooner: the static model's recall is near 1.0 on night windows and about 0.7 on day windows (the timing artifact of the main paper's Section~V-A), so 55--68\% of alarms fire on the first day window. Monitoring windows must therefore span the daily cycle.
+
+
+\section*{S4. Cost pricing}
+Pricing the outcome with relative costs (100 per missed fraud, 5 per flagged transaction, $R$ per retrain; invented, to show the shape) retraining every window is cheaper on IEEE-CIS until a retrain costs more than about 3{,}300, roughly 33 missed frauds ($\approx$1{,}900 at $d=2$); above that, the recipe is cheaper. On PaySim it is cheaper than retraining every window at every $R$ tested and far cheaper than the schedule, which misses most drifts.
+
+
+\section*{S5. Adaptive Random Forest details}
+The Adaptive Random Forest (River \texttt{forest.ARFClassifier}, 10 trees) uses the 50 most important Random Forest features. Its base model is fit on the replay buffer (all training fraud plus 30k legitimate rows), learned row by row; the decision threshold comes from an ARF fit on weeks 0--6 and validated on week 7. ARF-online uses the alert budget from the second window on, and learns each labelled window $w-d$ online (fraud rows $\times6$, up to 20k legitimate rows). Bootstrap seeds are those of the other arms. A timing run took about 450 s per online run, so the full grid was feasible. AUC-PR: 0.3900 static; online 0.3892 at $d=0$ ($p=0.85$) and 0.3651 at $d=2$ ($-0.025$, $p=0.001$), well below the other models' static level (0.47--0.48). This is one fixed, untuned configuration, so it does not show that no online learner can do better.
+
+\section*{S6. Figures and algorithm moved from the main paper}
+\begin{algorithm}[h]
+\caption{Closed-loop trigger evaluation with label delay $d$}
+\label{alg:s1}
+\begin{algorithmic}[1]
+\State $f \gets f_0$; detector $D$ initialised; pending $\gets \emptyset$
+\For{$k = 1, 2, \dots$}
+  \State score $W_k$ with $f$; record metrics; pending $\gets$ pending $\cup \{W_k\}$
+  \State $L \gets \{W_j \in \text{pending}: j \le k-d,\ W_j \text{ scored by current } f\}$
+  \State fire $\gets D.\textsc{update}(L)$ \Comment{label-free triggers use $W_k$ scores}
+  \If{fire \textbf{and} $W_{k-d}$ is labelled}
+     \State $f \gets \textsc{Retrain}(\mathcal{B} \cup W_{k-d})$; reset $D$
+  \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{figures/ieee_weekly_and_delay.pdf}
+\caption{IEEE-CIS. Left: weekly AUC-PR ($d=0$, mean over 5 seeds); weekly retraining stays above the static model throughout, whereas our trigger retrains rarely and tracks the static model for most weeks. Right: AUC-PR gain over the static model as label delay grows from 0 to 2 weeks; every strategy loses most of its gain.}
+\label{fig:s1}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{figures/pareto_recall_retrains.pdf}
+\caption{Post-onset recall versus retraining cost on PaySim ($d=0$, 30 drift runs per trigger). Hollow markers raised at least one false alarm per no-drift run on average. Fraud-class triggers (ours and the -fraud detectors) sit in the top-left: daily retraining reaches the same recall at 17$\times$ the cost, and overall-error detectors pay more for less.}
+\label{fig:s2}
+\end{figure}
+
+\end{document}
